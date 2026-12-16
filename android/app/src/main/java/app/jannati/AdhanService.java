@@ -17,12 +17,21 @@ public class AdhanService extends Service implements MediaPlayer.OnCompletionLis
     private static final String CHANNEL = "prayer";
     private MediaPlayer mp;
     private int prayer = 0;
+    private String voiceId = "";
+    private String voiceUrl = "";
+    private boolean isTest = false;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null) prayer = intent.getIntExtra("prayer", 0);
+        if (intent != null) {
+            prayer = intent.getIntExtra("prayer", 0);
+            voiceId = intent.getStringExtra("id") == null ? "" : intent.getStringExtra("id");
+            voiceUrl = intent.getStringExtra("url") == null ? "" : intent.getStringExtra("url");
+            isTest = intent.getBooleanExtra("test", false);
+        }
+        if (mp != null) { try { mp.stop(); } catch (Exception ignored) { } try { mp.release(); } catch (Exception ignored) { } mp = null; }
         createChannel();
         startForeground(1001, buildNotification());
         play();
@@ -49,7 +58,7 @@ public class AdhanService extends Service implements MediaPlayer.OnCompletionLis
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
-        b.setContentTitle("حان وقت صلاة " + Alarms.prayerName(prayer))
+        b.setContentTitle(isTest ? "تجربة الأذان" : ("حان وقت صلاة " + Alarms.prayerName(prayer)))
                 .setContentText(Prefs.city(this))
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentIntent(pi)
@@ -61,11 +70,13 @@ public class AdhanService extends Service implements MediaPlayer.OnCompletionLis
 
     private void play() {
         try {
-            String id = Prefs.voiceFor(this, prayer);
+            String id = (voiceId != null && voiceId.length() > 0) ? voiceId : Prefs.voiceFor(this, prayer);
             File f = new File(getFilesDir(), "adhan_" + id + ".mp3");
             mp = new MediaPlayer();
             if (f.exists() && f.length() > 10000) {
                 mp.setDataSource(f.getAbsolutePath());
+            } else if (voiceUrl != null && voiceUrl.startsWith("http")) {
+                mp.setDataSource(voiceUrl);
             } else {
                 AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.adhan_default);
                 mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());

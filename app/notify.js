@@ -21,16 +21,33 @@ function fire(title, body, tag) {
   } catch (e) { return false; }
 }
 
-export function playAdhan(url) {
+let testing = false;
+
+export function playAdhan(url, opts = {}) {
   try {
+    // صوت واحد في المرة: أي تشغيل جديد يوقف اللي شغال فورًا
+    if (audioEl) { try { audioEl.pause(); audioEl.currentTime = 0; } catch (e) { /* ignore */ } }
     if (!audioEl) { audioEl = new Audio(); window.__adhanAudio = audioEl; }
+    testing = !!opts.test;
     audioEl.src = url;
     audioEl.volume = 1;
     return audioEl.play().then(() => true).catch(() => false);
   } catch (e) { return Promise.resolve(false); }
 }
 
-export function stopAdhan() { if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; } }
+export function stopAdhan() {
+  testing = false;
+  if (audioEl) {
+    try { audioEl.pause(); audioEl.currentTime = 0; audioEl.removeAttribute('src'); audioEl.load(); } catch (e) { /* ignore */ }
+  }
+}
+
+export function isTesting() { return testing; }
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { if (testing) stopAdhan(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && testing) stopAdhan(); });
+}
 
 function todayKey(d = new Date()) { return d.toISOString().slice(0, 10); }
 
@@ -52,10 +69,11 @@ export function tick() {
         state.fired.push(k);
         store.setNotifyState(state);
         fire(`حان وقت صلاة ${label}`, `${formatInTz(t, loc.tz)} — ${loc.city || ''}`, `prayer-${k}`);
-        const ad = (s.adhan && (k === 'fajr' ? s.adhan.fajr : s.adhan.voice)) || '';
+        const v = (s.adhan && s.adhan.voices) || {};
+        const ad = v[k] || (s.adhan && (k === 'fajr' ? s.adhan.fajr : s.adhan.voice)) || '';
         const adhans = window.__jannatiAdhans || [];
         const chosen = adhans.find((a) => a.id === ad);
-        if (chosen && s.adhan && s.adhan.enabled) playAdhan(chosen.url);
+        if (chosen && (!s.adhan || s.adhan.enabled !== false)) playAdhan(chosen.url);
       }
     }
   }

@@ -555,3 +555,14 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
 .home-prayer{margin-top:16px;border:1px solid rgba(217,180,108,.22);
   background:linear-gradient(180deg,rgba(24,54,44,.72),rgba(12,34,28,.6))}
 .home-prayer .pill{color:var(--gold-2);border-color:rgba(217,180,108,.35)}
+
+/* ---------- adhan voice rows ---------- */
+.adhan-row{gap:8px;align-items:center}
+.adhan-row select{flex:1;min-width:0;max-width:none}
+.mini-test{flex:0 0 auto;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;cursor:pointer;
+  border:1px solid var(--line-soft);background:rgba(255,255,255,.03);color:var(--gold-2);
+  transition:background .2s,border-color .2s,transform .2s var(--ease)}
+.mini-test svg{width:15px;height:15px}
+.mini-test:active{transform:scale(.94)}
+.mini-test.on{background:rgba(217,180,108,.18);border-color:rgba(217,180,108,.5);
+  box-shadow:0 0 0 1px rgba(217,180,108,.25),0 6px 18px -10px rgba(217,180,108,.6)}

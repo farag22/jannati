@@ -14,6 +14,10 @@ let heading = null;
 export function stopPrayerTimers() {
   if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
   heading = null;
+  if (typeof window !== 'undefined' && window.__jannatiStopAdhan) {
+    window.__jannatiStopAdhan();
+    window.__jannatiStopAdhan = null;
+  }
 }
 
 const arDigits = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -48,7 +52,10 @@ export async function renderPrayer() {
   const now = new Date();
   const times = prayerTimes({ date: now, lat: loc.lat, lon: loc.lon, method: loc.method || 'mwl' });
   const bearing = qiblaBearing(loc.lat, loc.lon);
-  const adhanCfg = s.adhan || { enabled: true, voice: 'fajr-afasy', fajr: 'fajr-afasy' };
+  const adhanCfg = s.adhan || {};
+  const defaultVoice = adhanCfg.voice || (adhans[0] && adhans[0].id) || '';
+  const voicesCfg = { fajr: adhanCfg.fajr || defaultVoice, dhuhr: defaultVoice, asr: defaultVoice, maghrib: defaultVoice, isha: defaultVoice, ...(adhanCfg.voices || {}) };
+  const voiceOptions = (sel) => adhans.map((a) => `<option value="${esc(a.id)}" ${sel === a.id ? 'selected' : ''}>${esc(a.muezzin)}${a.where ? ' — ' + esc(a.where) : ''}</option>`).join('');
 
   mount(`
     <div class="page">
@@ -78,19 +85,20 @@ export async function renderPrayer() {
         </div>
       </div>
 
-      <div class="sec-head"><h2>الأذان</h2><span class="hint">${fmtNum(adhans.length)} صوتًا</span></div>
+      <div class="sec-head"><h2>الأذان</h2><span class="hint">${fmtNum(adhans.length)} مؤذنًا • كل اسم مرة واحدة</span></div>
       <div class="card pad">
         <label class="switch-row"><span>تشغيل الأذان عند دخول الوقت</span>
-          <input type="checkbox" id="adhanOn" ${adhanCfg.enabled ? 'checked' : ''}></label>
-        <div class="field-row"><span>صوت الفجر</span>
-          <select id="adhanFajr">${adhans.map((a) => `<option value="${esc(a.id)}" ${adhanCfg.fajr === a.id ? 'selected' : ''}>${esc(a.muezzin)} — ${esc(a.label)}</option>`).join('')}</select></div>
-        <div class="field-row"><span>صوت باقي الصلوات</span>
-          <select id="adhanVoice">${adhans.map((a) => `<option value="${esc(a.id)}" ${adhanCfg.voice === a.id ? 'selected' : ''}>${esc(a.muezzin)} — ${esc(a.label)}</option>`).join('')}</select></div>
+          <input type="checkbox" id="adhanOn" ${adhanCfg.enabled !== false ? 'checked' : ''}></label>
+        ${PRAYER_NAMES.map(([k, label]) => `
+        <div class="field-row adhan-row"><span>${label}</span>
+          <select class="adhanSel" data-p="${k}">${voiceOptions(voicesCfg[k])}</select>
+          <button class="mini-test" data-test="${k}" aria-label="تجربة أذان ${label}"><svg><use href="#i-play"/></svg></button>
+        </div>`).join('')}
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-          <button class="btn ghost" id="testAdhan" style="flex:1;justify-content:center"><svg><use href="#i-play"/></svg> تجربة</button>
-          <button class="btn ghost" id="stopAdhan" style="flex:1;justify-content:center"><svg><use href="#i-pause"/></svg> إيقاف</button>
-          <button class="btn ghost" id="dlAdhan" style="flex:1;justify-content:center"><svg><use href="#i-download"/></svg> حفظ للعمل بدون نت</button>
+          <button class="btn ghost" id="stopAdhan" style="flex:1;justify-content:center"><svg><use href="#i-pause"/></svg> إيقاف الصوت</button>
+          <button class="btn ghost" id="dlAdhan" style="flex:1;justify-content:center"><svg><use href="#i-download"/></svg> حفظ بدون نت</button>
         </div>
+        <p class="note" id="adhanNote">صوت واحد في المرة: تشغيل أي صوت يوقف اللي قبله، والخروج من الشاشة يوقفه.</p>
         <p class="note">المصدر: تسجيلات منشورة على archive.org. كل صوت جُرّب وتأكد أنه يعمل قبل إدراجه.</p>
       </div>
 
@@ -129,40 +137,60 @@ export async function renderPrayer() {
   tickTimer = setInterval(paint, 1000);
 
   // adhan controls
+  const noteEl = document.getElementById('adhanNote');
+  const setPlaying = (key) => {
+    document.querySelectorAll('.mini-test').forEach((btn) => btn.classList.toggle('on', btn.dataset.test === key));
+    if (!noteEl) return;
+    if (!key) { noteEl.textContent = 'صوت واحد في المرة: تشغيل أي صوت يوقف اللي قبله، والخروج من الشاشة يوقفه.'; return; }
+    const label = (PRAYER_NAMES.find(([k]) => k === key) || ['', ''])[1];
+    noteEl.textContent = `يُشغَّل الآن أذان ${label}. اضغط «إيقاف الصوت» لإسكاته.`;
+  };
+  const stopAll = () => { nativeStopAdhan(); notify.stopAdhan(); setPlaying(null); };
+  window.__jannatiStopAdhan = stopAll;
+
+  const playVoice = async (key) => {
+    const a = adhans.find((x) => x.id === voicesCfg[key]);
+    if (!a) { toast('اختر صوتًا أولًا'); return; }
+    stopAll();
+    const url = key === 'fajr' && a.fajrUrl ? a.fajrUrl : a.url;
+    const prayerIndex = [0, 2, 3, 4, 5][PRAYER_NAMES.findIndex(([k]) => k === key)];
+    syncNative();
+    if (nativeTestAdhan(a.id, url, prayerIndex)) { setPlaying(key); toast(`أذان ${a.muezzin}`, 1800); return; }
+    const ok = await notify.playAdhan(url, { test: true });
+    if (ok) { setPlaying(key); toast(`أذان ${a.muezzin}`, 1800); }
+    else toast('تعذر التشغيل — تحقق من الاتصال', 2200);
+  };
+
   document.getElementById('adhanOn').addEventListener('change', (e) => {
-    store.setSettings({ adhan: { ...(store.getSettings().adhan || {}), enabled: e.target.checked } });
+    store.setSettings({ adhan: { ...store.getSettings().adhan, enabled: e.target.checked } });
+    syncNative();
     toast(e.target.checked ? 'سيُشغَّل الأذان عند دخول الوقت' : 'تم إيقاف الأذان', 1500);
   });
-  document.getElementById('adhanFajr').addEventListener('change', (e) => {
-    store.setSettings({ adhan: { ...(store.getSettings().adhan || {}), fajr: e.target.value } });
+  document.querySelectorAll('.adhanSel').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const voices = { ...store.getSettings().adhan?.voices, [sel.dataset.p]: sel.value };
+      voicesCfg[sel.dataset.p] = sel.value;
+      store.setSettings({ adhan: { ...store.getSettings().adhan, voices } });
+      syncNative();
+    });
   });
-  document.getElementById('adhanVoice').addEventListener('change', (e) => {
-    store.setSettings({ adhan: { ...(store.getSettings().adhan || {}), voice: e.target.value } });
+  document.querySelectorAll('.mini-test').forEach((btn) => {
+    btn.addEventListener('click', () => { haptic && haptic(); playVoice(btn.dataset.test); });
   });
-  document.getElementById('testAdhan').addEventListener('click', async () => {
-    const id = document.getElementById('adhanVoice').value;
-    const a = adhans.find((x) => x.id === id);
-    if (!a) return;
-    syncNative();
-    if (nativeTestAdhan(id)) { toast(`أذان ${a.muezzin}`, 2000); return; }
-    const ok = await notify.playAdhan(a.url);
-    toast(ok ? `أذان ${a.muezzin}` : 'تعذر التشغيل — تحقق من الاتصال', 2000);
-  });
-  document.getElementById('stopAdhan').addEventListener('click', () => { if (!nativeStopAdhan()) notify.stopAdhan(); });
+  document.getElementById('stopAdhan').addEventListener('click', () => { stopAll(); toast('تم إيقاف الصوت', 1200); });
   document.getElementById('dlAdhan').addEventListener('click', async () => {
     if (!isOnline()) { toast('التنزيل يحتاج إنترنت'); return; }
-    const ids = [...new Set([document.getElementById('adhanFajr').value, document.getElementById('adhanVoice').value])];
+    const picks = PRAYER_NAMES.map(([k]) => adhans.find((x) => x.id === voicesCfg[k])).filter(Boolean);
+    const uniq = [...new Set(picks)];
     if (isNative()) {
-      ids.forEach((id) => { const a = adhans.find((x) => x.id === id); if (a) nativeDownloadAdhan(id, a.url); });
+      uniq.forEach((a) => nativeDownloadAdhan(a.id, a.url));
       toast('جارٍ حفظ الأذان على الجهاز…', 2500);
       return;
     }
     toast('جارٍ حفظ الأذان…');
     try {
       const cache = await caches.open('jannati-audio-v1');
-      for (const id of ids) {
-        const a = adhans.find((x) => x.id === id);
-        if (!a) continue;
+      for (const a of uniq) {
         const hit = await cache.match(a.url);
         if (hit) continue;
         const res = await fetch(a.url);

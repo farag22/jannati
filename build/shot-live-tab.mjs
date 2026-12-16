@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio','--hide-scrollbars']});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+await p.goto('https://jannati-f7fw.vercel.app/', {waitUntil:'networkidle2'});
+await p.evaluate(()=>{ localStorage.setItem('jannati.settings.v1', JSON.stringify({reciterId:'51-53',fontScale:1,prayer:{lat:30.0444,lon:31.2357,city:'القاهرة',countryAr:'مصر',tz:'Africa/Cairo',method:'egypt'}})); });
+await p.reload({waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,2500));
+await p.screenshot({path:'/workspace/jannati/build/shots/93-live-home-prayer.png'});
+await p.evaluate(()=>{ document.querySelector('.tabbar .tab[data-tab="prayer"]').click(); });
+await new Promise(r=>setTimeout(r,2500));
+await p.screenshot({path:'/workspace/jannati/build/shots/94-live-prayer-tab.png'});
+console.log(JSON.stringify(await p.evaluate(()=>({tabs:[...document.querySelectorAll('.tabbar .tab span')].map(s=>s.textContent), on:document.querySelector('.tabbar .tab.on')?.dataset.tab, card:document.querySelector('.home-prayer')?.textContent.replace(/\s+/g,' ').trim()}))));
+await b.close();

@@ -42,7 +42,17 @@ public final class Prefs {
     public static String fajrVoice(Context c) { return p(c).getString("fajrVoice", "fajr-afasy"); }
 
     public static String voiceFor(Context c, int prayerIndex) {
-        if (prayerIndex == 0) return fajrVoice(c);
-        return p(c).getString("voice", "fajr-afasy");
+        String fallback = prayerIndex == 0 ? fajrVoice(c) : p(c).getString("voice", fajrVoice(c));
+        try {
+            String raw = p(c).getString("voices", "");
+            if (raw != null && raw.length() > 2) {
+                JSONArray arr = new JSONArray(raw);
+                if (prayerIndex >= 0 && prayerIndex < arr.length()) {
+                    String v = arr.optString(prayerIndex, "");
+                    if (v != null && v.length() > 0) return v;
+                }
+            }
+        } catch (Exception ignored) { }
+        return fallback;
     }
 }

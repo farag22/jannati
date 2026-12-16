@@ -103,9 +103,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void testAdhan(String id) {
+        public void testAdhan(String id, String url, int prayerIndex) {
+            stopService(new Intent(MainActivity.this, AdhanService.class));
             Intent svc = new Intent(MainActivity.this, AdhanService.class);
-            svc.putExtra("prayer", 0);
+            svc.putExtra("prayer", prayerIndex);
+            svc.putExtra("id", id == null ? "" : id);
+            svc.putExtra("url", url == null ? "" : url);
+            svc.putExtra("test", true);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
         }
 

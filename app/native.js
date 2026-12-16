@@ -1,6 +1,11 @@
 // Bridge to the Android shell. No-ops in a normal browser.
 import { store } from './store.js';
 
+// ترتيب الأصوات كما يفهمه الجانب الأصلي: فجر، شروق (غير مستخدم)، ظهر، عصر، مغرب، عشاء
+const VOICE_ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+let nativeTesting = false;
+
 export const isNative = () => typeof window !== 'undefined' && !!window.JannatiNative;
 
 export function syncNative() {
@@ -13,8 +18,9 @@ export function syncNative() {
     adhanEnabled: !!(s.adhan && s.adhan.enabled),
     wird: (s.notify && s.notify.wird) || '',
     method: loc.method || 'mwl',
-    voice: (s.adhan && s.adhan.voice) || 'fajr-afasy',
-    fajrVoice: (s.adhan && s.adhan.fajr) || 'fajr-afasy',
+    voice: (s.adhan && s.adhan.voice) || '',
+    fajrVoice: (s.adhan && s.adhan.fajr) || '',
+    voices: VOICE_ORDER.map((k) => (s.adhan && s.adhan.voices && s.adhan.voices[k]) || (s.adhan && s.adhan.voice) || ''),
   };
   if (loc && typeof loc.lat === 'number') {
     payload.location = { lat: loc.lat, lon: loc.lon, tz: loc.tz || 'UTC', city: loc.city || '' };
@@ -22,14 +28,26 @@ export function syncNative() {
   try { window.JannatiNative.syncSettings(JSON.stringify(payload)); } catch (e) { /* ignore */ }
 }
 
-export function nativeTestAdhan(id) {
+export function nativeTestAdhan(id, url, prayerIndex) {
   if (!isNative()) return false;
-  try { window.JannatiNative.testAdhan(id); return true; } catch (e) { return false; }
+  try {
+    window.JannatiNative.stopAdhan();               // صوت واحد في المرة
+    window.JannatiNative.testAdhan(id || '', url || '', prayerIndex | 0);
+    nativeTesting = true;
+    return true;
+  } catch (e) { return false; }
 }
 
 export function nativeStopAdhan() {
+  nativeTesting = false;
   if (!isNative()) return false;
   try { window.JannatiNative.stopAdhan(); return true; } catch (e) { return false; }
+}
+
+if (typeof window !== 'undefined') {
+  const killTest = () => { if (nativeTesting) nativeStopAdhan(); };
+  window.addEventListener('pagehide', killTest);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) killTest(); });
 }
 
 export function nativeDownloadAdhan(id, url) {

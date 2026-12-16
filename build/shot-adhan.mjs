@@ -1,0 +1,18 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio','--hide-scrollbars']});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const url = process.argv[2] || 'http://127.0.0.1:4173/';
+await p.goto(url, {waitUntil:'networkidle2'});
+await p.evaluate(()=>{ localStorage.setItem('jannati.settings.v1', JSON.stringify({reciterId:'51-53',fontScale:1,prayer:{lat:30.0444,lon:31.2357,city:'القاهرة',countryAr:'مصر',tz:'Africa/Cairo',method:'egypt'}})); });
+await p.reload({waitUntil:'networkidle2'});
+await p.evaluate(()=>{ location.hash='#/prayer'; });
+await new Promise(r=>setTimeout(r,2500));
+await p.evaluate(()=>{ const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.trim()==='الأذان'); h.scrollIntoView({block:'start'}); window.scrollBy(0,-90); });
+await new Promise(r=>setTimeout(r,900));
+await p.screenshot({path: process.argv[3] || '/workspace/jannati/build/shots/96-adhan-card.png'});
+await p.evaluate(()=>window.scrollBy(0,520));
+await new Promise(r=>setTimeout(r,700));
+await p.screenshot({path: process.argv[4] || '/workspace/jannati/build/shots/97-adhan-card2.png'});
+console.log(JSON.stringify(await p.evaluate(()=>({on:document.getElementById('adhanOn')?.checked, rows:document.querySelectorAll('.adhan-row').length}))));
+await b.close();
