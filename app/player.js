@@ -13,6 +13,8 @@ const state = {
   dur: 0,
   loading: false,
   error: null,
+  repeat: false,
+  sleepAt: 0,
 };
 const listeners = new Map();
 const downloads = new Map(); // url -> {state, progress, received, total, size}
@@ -42,6 +44,7 @@ const urlFor = (surah) => {
 };
 
 let saveTimer = null;
+let sleepTimerId = null;
 function persistPosition() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -71,8 +74,9 @@ audio.addEventListener('pause', () => { state.playing = false; emit('change', st
 audio.addEventListener('ended', () => {
   state.playing = false;
   emit('change', state);
+  if (state.repeat) { player.play(state.surah).catch(() => {}); return; }
   const next = state.surah < 114 ? state.surah + 1 : 1;
-  play(next).catch(() => {});
+  player.play(next).catch(() => {});
 });
 audio.addEventListener('waiting', () => { state.loading = true; emit('change', state); });
 audio.addEventListener('playing', () => { state.loading = false; emit('change', state); });
@@ -158,6 +162,25 @@ export const player = {
   },
   next() { this.play(state.surah < 114 ? state.surah + 1 : 1).catch(() => {}); },
   prev() { this.play(state.surah > 1 ? state.surah - 1 : 114).catch(() => {}); },
+  setRepeat(v) {
+    state.repeat = !!v;
+    emit('change', state);
+    return state.repeat;
+  },
+  sleepTimer(minutes) {
+    if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
+    if (!minutes) { state.sleepAt = 0; emit('change', state); return 0; }
+    state.sleepAt = Date.now() + minutes * 60000;
+    sleepTimerId = setTimeout(() => {
+      audio.pause();
+      state.sleepAt = 0;
+      sleepTimerId = null;
+      emit('change', state);
+      emit('sleep', true);
+    }, minutes * 60000);
+    emit('change', state);
+    return state.sleepAt;
+  },
   seekFraction(f) {
     if (!isFinite(audio.duration) || audio.duration <= 0) return;
     audio.currentTime = Math.max(0, Math.min(1, f)) * audio.duration;

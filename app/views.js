@@ -1,7 +1,8 @@
 import { store } from './store.js';
 import * as data from './data.js';
 import { player } from './player.js';
-import { esc, fmtBytes, fmtNum, haptic, isOnline, skeletonRows, toast } from './ui.js';
+import { esc, fmtBytes, fmtNum, haptic, isOnline, normalizeArabic, skeletonRows, toast } from './ui.js';
+import { shareAyah } from './share.js';
 import { openReciterSheet } from './sheet.js';
 
 const view = () => document.getElementById('view');
@@ -119,6 +120,12 @@ export async function renderHome() {
         </a>
       </div>
 
+      <a class="row" href="#/search" style="margin-top:12px">
+        <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-search"/></svg></span>
+        <span class="row-main"><strong>ابحث في القرآن</strong><small>كل آية في المصحف — ٦٢٣٦ آية</small></span>
+        <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
+      </a>
+
       <div class="sec-head"><h2>القارئ الحالي</h2><span class="hint">${fmtNum(player.reciters().length)} رواية</span></div>
       <button class="row" id="reciterRow">
         <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-mic"/></svg></span>
@@ -159,6 +166,7 @@ export function renderQuran() {
       <button class="btn ghost" id="dlAll" style="width:100%;margin-bottom:10px"><svg><use href="#i-download"/></svg><span>تحميل كل السور للقارئ الحالي</span></button>
       <div class="search-field"><svg><use href="#i-search"/></svg>
         <input id="surahSearch" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off"></div>
+      <a class="btn ghost" href="#/search" style="width:100%;margin-top:10px;justify-content:center"><svg><use href="#i-search"/></svg> بحث في كل آيات القرآن</a>
       <div class="filters" style="margin-top:10px">
         <button class="fchip on" data-f="all">الكل</button>
         <button class="fchip" data-f="makkah">مكية</button>
@@ -294,6 +302,11 @@ export async function renderSurah(n) {
           </button>
           <button class="btn ghost" id="pickReciter"><svg><use href="#i-mic"/></svg> ${esc(rec ? rec.name : '')}</button>
         </div>
+        <div class="reader-extras">
+          <button class="fchip" id="repeatBtn">تكرار السورة</button>
+          <button class="fchip" id="sleepBtn">مؤقت النوم</button>
+          <span class="fchip sleep-state" id="sleepState" hidden></span>
+        </div>
       </div>
       <div id="ayahs" class="stagger">
         ${surah.ayahs.map((a) => ayahCard(n, a)).join('')}
@@ -318,28 +331,109 @@ export async function renderSurah(n) {
     } catch (err) { toast('تعذر التحميل — حاول مرة أخرى'); }
   });
 
-  document.getElementById('ayahs').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-mark]');
-    if (!btn) return;
-    const on = store.toggleAyahMark(btn.dataset.mark);
-    btn.classList.toggle('on', on);
-    haptic();
-    toast(on ? 'تمت الإشارة إلى الآية' : 'تم إلغاء الإشارة', 1400);
+  document.getElementById('ayahs').addEventListener('click', async (e) => {
+    const markBtn = e.target.closest('[data-mark]');
+    if (markBtn) {
+      const on = store.toggleAyahMark(markBtn.dataset.mark);
+      markBtn.classList.toggle('on', on);
+      haptic();
+      toast(on ? 'تمت الإشارة إلى الآية' : 'تم إلغاء الإشارة', 1400);
+      return;
+    }
+    const edBtn = e.target.closest('[data-ed]');
+    if (edBtn) {
+      const card = edBtn.closest('.ayah-card');
+      store.setSettings({ tafsir: edBtn.dataset.ed });
+      await fillTafsir(card, card.dataset.ref, edBtn.dataset.ed);
+      return;
+    }
+    const tafBtn = e.target.closest('[data-taf]');
+    if (tafBtn) {
+      const card = tafBtn.closest('.ayah-card');
+      const panel = card.querySelector('.tafsir-panel');
+      const ed = store.getSettings().tafsir || 'muyassar';
+      if (!panel.hidden && panel.dataset.ed === ed) { panel.hidden = true; return; }
+      panel.hidden = false;
+      await fillTafsir(card, tafBtn.dataset.taf, ed);
+      return;
+    }
+    const shBtn = e.target.closest('[data-share]');
+    if (shBtn) {
+      const [, aNo] = shBtn.dataset.share.split(':').map(Number);
+      const ayah = surah.ayahs.find((x) => x.n === aNo);
+      try {
+        const res = await shareAyah({ text: ayah.t, surahName: meta.name, surahNo: n, ayahNo: aNo });
+        toast(res === 'shared' ? 'تم فتح المشاركة' : res === 'cancelled' ? 'أُلغيت المشاركة' : 'تم حفظ الصورة', 1600);
+      } catch (err) { toast('تعذر إنشاء الصورة'); }
+      return;
+    }
+  });
+
+  const jumpTo = (() => { try { return new URLSearchParams((location.hash.split('?')[1] || '')).get('a'); } catch (e) { return null; } })();
+  if (jumpTo) {
+    const target = document.getElementById(`ayah-${jumpTo}`);
+    if (target) setTimeout(() => { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); target.classList.add('hit'); }, 160);
+  }
+
+  const repeatBtn = document.getElementById('repeatBtn');
+  repeatBtn.classList.toggle('on', player.state.repeat);
+  repeatBtn.addEventListener('click', () => {
+    const on = player.setRepeat(!player.state.repeat);
+    repeatBtn.classList.toggle('on', on);
+    toast(on ? 'تكرار السورة مُفعّل' : 'تم إيقاف التكرار', 1400);
+  });
+  const sleepBtn = document.getElementById('sleepBtn');
+  const sleepState = document.getElementById('sleepState');
+  sleepBtn.addEventListener('click', () => {
+    const cur = sleepState.dataset.min ? Number(sleepState.dataset.min) : 0;
+    const next = cur === 0 ? 15 : cur === 15 ? 30 : cur === 30 ? 60 : 0;
+    player.sleepTimer(next);
+    sleepState.dataset.min = String(next);
+    if (next) { sleepState.hidden = false; sleepState.textContent = `النوم بعد ${next} دقيقة`; }
+    else { sleepState.hidden = true; sleepState.textContent = ''; }
+    toast(next ? `سيتوقف التشغيل بعد ${next} دقيقة` : 'تم إلغاء مؤقت النوم', 1500);
   });
 }
 
 function ayahCard(surahNo, a) {
   const ref = `${surahNo}:${a.n}`;
   const marked = store.isAyahMarked(ref);
-  return `<div class="ayah-card">
+  return `<div class="ayah-card" id="ayah-${a.n}" data-ref="${ref}">
     <div class="ayah-text">${esc(a.t)}</div>
     <div class="ayah-foot">
       <span class="ayah-num">${fmtNum(a.n)}${a.s ? ' <span class="sajda">سجدة</span>' : ''}</span>
       <span class="ayah-tools">
+        <button data-taf="${ref}" aria-label="تفسير الآية"><svg><use href="#i-hadith"/></svg></button>
+        <button data-share="${ref}" aria-label="مشاركة الآية"><svg><use href="#i-share"/></svg></button>
         <button data-mark="${ref}" class="${marked ? 'on' : ''}" aria-label="إشارة"><svg><use href="#i-bookmark"/></svg></button>
       </span>
     </div>
+    <div class="tafsir-panel" hidden>
+      <div class="tafsir-editions">
+        <button class="fchip" data-ed="muyassar">الميسر</button>
+        <button class="fchip" data-ed="ibnkathir">ابن كثير</button>
+      </div>
+      <div class="tafsir-body"></div>
+    </div>
   </div>`;
+}
+
+async function fillTafsir(card, ref, ed) {
+  const [sNo, aNo] = ref.split(':').map(Number);
+  const panel = card.querySelector('.tafsir-panel');
+  const body = panel.querySelector('.tafsir-body');
+  panel.dataset.ed = ed;
+  panel.querySelectorAll('[data-ed]').forEach((b) => b.classList.toggle('on', b.dataset.ed === ed));
+  body.innerHTML = '<div class="skel" style="height:64px"></div>';
+  try {
+    const t = await data.getTafsir(sNo, ed);
+    const txt = (t.ayahs && t.ayahs[String(aNo)]) || '';
+    body.innerHTML = txt
+      ? `<p class="tafsir-text">${esc(txt)}</p><p class="tafsir-src">${ed === 'muyassar' ? 'تفسير الميسر' : 'تفسير ابن كثير'}</p>`
+      : '<p class="note">لا يوجد نص تفسير لهذه الآية في هذا المصدر.</p>';
+  } catch (e) {
+    body.innerHTML = '<p class="note">تعذر تحميل التفسير — يحتاج اتصالًا في أول مرة فقط.</p>';
+  }
 }
 
 /* ---------------- hadith ---------------- */
@@ -571,6 +665,12 @@ export async function renderSettings() {
         <p class="note" id="installNote"></p>
       </div>
 
+      <div class="sec-head"><h2>التفسير الافتراضي</h2></div>
+      <div class="filters" id="tafsirRow">
+        <button class="fchip ${(s.tafsir || 'muyassar') === 'muyassar' ? 'on' : ''}" data-taf="muyassar">الميسر</button>
+        <button class="fchip ${s.tafsir === 'ibnkathir' ? 'on' : ''}" data-taf="ibnkathir">ابن كثير</button>
+      </div>
+
       <div class="sec-head"><h2>التخزين</h2></div>
       <div class="card pad">
         <div style="display:flex;justify-content:space-between;font-size:12.5px">
@@ -604,6 +704,15 @@ export async function renderSettings() {
     </div>`);
 
   document.getElementById('reciterRow').addEventListener('click', () => openReciterSheet(() => renderSettings()));
+  const tafsirRow = document.getElementById('tafsirRow');
+  if (tafsirRow) tafsirRow.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-taf]');
+    if (!chip) return;
+    store.setSettings({ tafsir: chip.dataset.taf });
+    document.querySelectorAll('#tafsirRow .fchip').forEach((c) => c.classList.toggle('on', c === chip));
+    toast('تم اختيار التفسير الافتراضي', 1300);
+  });
+
   const installBtn = document.getElementById('installBtn');
   const installNote = document.getElementById('installNote');
   installBtn.addEventListener('click', async () => {
@@ -626,4 +735,56 @@ export async function renderSettings() {
     document.querySelectorAll('#fontRow .fchip').forEach((c) => c.classList.toggle('on', c === chip));
     toast('تم تغيير حجم الخط', 1200);
   });
+}
+
+
+/* ---------------- search ---------------- */
+export async function renderSearch(q = '') {
+  mount(`
+    <div class="page">
+      <div class="page-head">
+        <a class="back" href="#/quran"><svg><use href="#i-back"/></svg></a>
+        <div><h2>بحث في القرآن</h2><p>٦٢٣٦ آية — البحث يعمل بدون إنترنت</p></div>
+      </div>
+      <div class="search-field"><svg><use href="#i-search"/></svg>
+        <input id="ayahQuery" type="search" placeholder="اكتب كلمة أو جزءًا من آية" autocomplete="off" value="${esc(q)}"></div>
+      <div id="searchResults" class="list" style="margin-top:12px"></div>
+    </div>`);
+
+  const input = document.getElementById('ayahQuery');
+  const box = document.getElementById('searchResults');
+  let rows = null;
+  let timer = null;
+
+  const run = async (query) => {
+    const qn = normalizeArabic(query);
+    if (qn.length < 2) { box.innerHTML = '<div class="empty">اكتب حرفين على الأقل</div>'; return; }
+    if (!rows) {
+      box.innerHTML = skeletonRows(4);
+      try { rows = await data.getSearchIndex(); } catch (e) { box.innerHTML = '<div class="empty">تعذر تحميل فهرس البحث</div>'; return; }
+    }
+    const hits = [];
+    for (let i = 0; i < rows.length && hits.length < 80; i++) {
+      const at = rows[i][2].indexOf(qn);
+      if (at >= 0) hits.push([rows[i], at]);
+    }
+    box.innerHTML = hits.length ? hits.map(([r, at]) => {
+      const [sNo, aNo, , orig] = r;
+      const meta = surahMeta(sNo);
+      return `<a class="row" href="#/surah/${sNo}?a=${aNo}">
+        <span class="row-num"><span>${fmtNum(sNo)}</span></span>
+        <span class="row-main"><strong>${esc(meta.name)} • آية ${fmtNum(aNo)}</strong>
+          <small class="search-snippet">${esc(orig.slice(0, 140))}</small></span>
+      </a>`;
+    }).join('') : '<div class="empty">لا توجد آية بهذه الكلمات</div>';
+    if (hits.length === 80) box.insertAdjacentHTML('beforeend', '<p class="note">تظهر أول ٨٠ نتيجة — جرّب كلمات أدق.</p>');
+  };
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const v = input.value;
+    timer = setTimeout(() => run(v), 220);
+  });
+  if (q) run(q);
+  else box.innerHTML = '<div class="empty">اكتب كلمة للبحث في كل آيات المصحف</div>';
 }

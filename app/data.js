@@ -21,4 +21,8 @@ export const getAdhkar = () => loadJSON('/data/adhkar.json');
 export const getHadithManifest = () => loadJSON('/data/hadith/manifest.json');
 export const getChapter = (book, file) => loadJSON(`/data/hadith/${book}/${file}`);
 
+export const getTafsir = (n, edition = 'muyassar') => loadJSON(`/data/tafsir/${edition}/s${pad3(n)}.json`);
+export const getSearchIndex = () => loadJSON('/data/search.json');
+export const getCities = () => loadJSON('/data/cities.json');
+
 export const surahAudioUrl = (reciter, surah) => `${reciter.server}${pad3(surah)}.mp3`;

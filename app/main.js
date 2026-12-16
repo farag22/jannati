@@ -8,7 +8,11 @@ const $ = (id) => document.getElementById(id);
 
 /* ---------- router ---------- */
 function parts() {
-  return location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  return location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+}
+function hashQuery(key) {
+  const q = location.hash.split('?')[1] || '';
+  try { return new URLSearchParams(q).get(key) || ''; } catch (e) { return ''; }
 }
 
 async function route() {
@@ -18,6 +22,7 @@ async function route() {
     if (!a) { setActiveTab('home'); await views.renderHome(); }
     else if (a === 'quran') { setActiveTab('quran'); views.renderQuran(); }
     else if (a === 'surah') { setActiveTab('quran'); await views.renderSurah(Number(b) || 1); }
+    else if (a === 'search') { setActiveTab('quran'); await views.renderSearch(hashQuery('q')); }
     else if (a === 'hadith') {
       setActiveTab('hadith');
       if (!b) views.renderHadithBooks();

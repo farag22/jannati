@@ -484,3 +484,13 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
   .player{left:50%;right:auto;translate:-50% 0;width:min(596px,calc(100vw - 56px))}
   .sheet{left:50%;right:auto;translate:-50% 0;width:min(620px,calc(100vw - 32px))}
 }
+
+/* ===== tafsir, search, player extras ===== */
+.tafsir-panel{margin-top:12px;padding-top:12px;border-top:1px solid rgba(217,180,108,.16)}
+.tafsir-editions{display:flex;gap:8px;margin-bottom:10px}
+.tafsir-text{font-size:14px;line-height:2.05;color:#e8dfcc}
+.tafsir-src{font-size:10.5px;color:var(--muted-2);margin-top:8px}
+.reader-extras{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.sleep-state{color:var(--gold-2);border-color:rgba(217,180,108,.4)}
+.search-snippet{display:block;font-family:'Amiri Quran',serif;font-size:12.5px;line-height:1.9;color:var(--muted);margin-top:4px;white-space:normal}
+.ayah-card.hit{border-color:rgba(217,180,108,.55);box-shadow:0 0 0 1px rgba(217,180,108,.25),0 18px 36px -24px rgba(0,0,0,.9)}

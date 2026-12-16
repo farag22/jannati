@@ -1,0 +1,38 @@
+import puppeteer from 'puppeteer-core';
+const BASE='https://jannati-f7fw.vercel.app';
+const S='/workspace/jannati/build/shots';
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio','--hide-scrollbars','--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[]; p.on('pageerror',e=>errs.push(e.message.slice(0,150)));
+p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,150));});
+await p.goto(BASE+'/',{waitUntil:'networkidle2',timeout:60000});
+await p.waitForSelector('.hero',{timeout:30000});
+await sleep(2000);
+console.log('home ayah:', (await p.$eval('.hero .ayah',n=>n.textContent)).slice(0,40));
+await p.screenshot({path:`${S}/50-live-home.png`});
+console.log('sw controller:', await p.evaluate(()=>!!navigator.serviceWorker.controller));
+await p.evaluate(()=>{location.hash='#/surah/1'});
+await p.waitForSelector('.ayah-card',{timeout:30000});
+await sleep(800);
+console.log('ayahs:', await p.$$eval('.ayah-card',n=>n.length));
+await p.click('#playSurah');
+await sleep(5000);
+console.log('playing:', JSON.stringify(await p.evaluate(()=>{const s=window.__jannati.player.state;return{playing:s.playing,time:Math.round(s.time),dur:Math.round(s.dur),err:s.error};})));
+await p.screenshot({path:`${S}/51-live-playing.png`});
+await p.click('#dlSurah');
+let dl=null;
+for(let i=0;i<40;i++){await sleep(700);dl=await p.evaluate(()=>{const x=document.getElementById('dlSurah');return x?{state:x.dataset.state,label:x.querySelector('span')?.textContent}:null;});if(dl&&dl.state==='done')break;}
+console.log('download:',JSON.stringify(dl));
+console.log('cache:', JSON.stringify(await p.evaluate(async()=>{const c=await caches.open('jannati-audio-v1');const k=await c.keys();return k.map(r=>r.url);})));
+// prove the cached copy is served by the SW, not the network: read it back with fetch
+console.log('cached fetch status:', await p.evaluate(async()=>{const r=await fetch('https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/001.mp3',{headers:{Range:'bytes=0-1023'}});return r.status+' '+(r.headers.get('content-range')||'');}));
+await p.evaluate(()=>{location.hash='#/hadith'});
+await sleep(1500);
+await p.evaluate(()=>{location.hash='#/hadith/bukhari'});
+await p.waitForSelector('.list .row',{timeout:30000});
+await sleep(600);
+await p.screenshot({path:`${S}/52-live-hadith.png`});
+console.log('errors:', errs.length?errs.join(' | '):'none');
+await b.close();

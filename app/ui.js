@@ -43,3 +43,11 @@ export function skeletonRows(n = 6) {
 export const isOnline = () => navigator.onLine !== false;
 
 export function haptic() { if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} } }
+
+export function normalizeArabic(s) {
+  return String(s || '')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08F0-\u08F2]/g, '')
+    .replace(/[إأآٱٲٳ]/g, 'ا').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[^\u0621-\u063A\u0641-\u064A0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
