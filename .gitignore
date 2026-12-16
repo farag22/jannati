@@ -12,4 +12,9 @@ build/licences.json
 .DS_Store
 android/app/build/
 android/.gradle/
-android/app/src/main/assets/www/
+android/app/src/main/assets/app/
+android/app/src/main/assets/data/
+android/app/src/main/assets/styles/
+android/app/src/main/assets/assets/
+android/app/src/main/assets/index.html
+android/app/src/main/assets/manifest.webmanifest

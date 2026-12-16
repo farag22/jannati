@@ -28,9 +28,9 @@ jobs:
       - name: Copy the web app into the APK assets
         run: |
           rm -rf android/app/src/main/assets/www
-          mkdir -p android/app/src/main/assets/www
-          cp -r index.html app styles assets data manifest.webmanifest android/app/src/main/assets/www/
-          du -sh android/app/src/main/assets/www
+          mkdir -p android/app/src/main/assets
+          cp -r index.html app styles assets data manifest.webmanifest android/app/src/main/assets/
+          du -sh android/app/src/main/assets
 
       - uses: gradle/actions/setup-gradle@v3
         with:
