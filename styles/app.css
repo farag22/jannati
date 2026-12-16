@@ -477,3 +477,10 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
   filter:drop-shadow(0 6px 20px rgba(217,180,108,.12))}
 .hero-inner::before{margin-bottom:14px}
 .hero .ayah{font-size:19.5px;line-height:2}
+
+/* desktop: keep the phone-first frame centred */
+@media (min-width:640px){
+  .tabbar{left:50%;right:auto;translate:-50% 0;width:min(620px,calc(100vw - 32px))}
+  .player{left:50%;right:auto;translate:-50% 0;width:min(596px,calc(100vw - 56px))}
+  .sheet{left:50%;right:auto;translate:-50% 0;width:min(620px,calc(100vw - 32px))}
+}

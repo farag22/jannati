@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio','--hide-scrollbars']});
+const p = await b.newPage();
+await p.setViewport({width:1280,height:900,deviceScaleFactor:1});
+const errs=[]; p.on('pageerror', e=>errs.push(e.message.slice(0,120)));
+await p.goto('http://127.0.0.1:4173/', {waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,2200));
+await p.screenshot({path:'/workspace/jannati/build/shots/40-desktop.png'});
+console.log('errors:', errs.length?errs.join('|'):'none');
+await b.close();
