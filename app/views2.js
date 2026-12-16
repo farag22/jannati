@@ -3,6 +3,7 @@ import * as data from './data.js';
 import { esc, fmtNum, fmtBytes, toast, haptic, isOnline } from './ui.js';
 import { prayerTimes, formatInTz, hijriDate, qiblaBearing, countdown, METHODS, PRAYER_KEYS } from './prayer.js';
 import * as notify from './notify.js';
+import { isNative, nativeTestAdhan, nativeStopAdhan, nativeDownloadAdhan, nativePermissions, syncNative } from './native.js';
 
 const view = () => document.getElementById('view');
 const mount = (h) => { const v = view(); v.innerHTML = h; return v; };
@@ -140,13 +141,20 @@ export async function renderPrayer() {
     const id = document.getElementById('adhanVoice').value;
     const a = adhans.find((x) => x.id === id);
     if (!a) return;
+    syncNative();
+    if (nativeTestAdhan(id)) { toast(`أذان ${a.muezzin}`, 2000); return; }
     const ok = await notify.playAdhan(a.url);
     toast(ok ? `أذان ${a.muezzin}` : 'تعذر التشغيل — تحقق من الاتصال', 2000);
   });
-  document.getElementById('stopAdhan').addEventListener('click', () => notify.stopAdhan());
+  document.getElementById('stopAdhan').addEventListener('click', () => { if (!nativeStopAdhan()) notify.stopAdhan(); });
   document.getElementById('dlAdhan').addEventListener('click', async () => {
     if (!isOnline()) { toast('التنزيل يحتاج إنترنت'); return; }
     const ids = [...new Set([document.getElementById('adhanFajr').value, document.getElementById('adhanVoice').value])];
+    if (isNative()) {
+      ids.forEach((id) => { const a = adhans.find((x) => x.id === id); if (a) nativeDownloadAdhan(id, a.url); });
+      toast('جارٍ حفظ الأذان على الجهاز…', 2500);
+      return;
+    }
     toast('جارٍ حفظ الأذان…');
     try {
       const cache = await caches.open('jannati-audio-v1');
@@ -176,6 +184,7 @@ export async function renderPrayer() {
   };
   refreshPerm();
   document.getElementById('permBtn').addEventListener('click', async () => {
+    if (nativePermissions()) { toast('تم طلب الإذن من النظام', 1800); return; }
     const r = await notify.askPermission();
     refreshPerm();
     if (r === 'granted') { notify.start(); toast('تم تفعيل الإشعارات'); }
@@ -195,6 +204,7 @@ export async function renderPrayer() {
     if (!chip) return;
     const cur = store.getSettings().prayer || {};
     store.setSettings({ prayer: { ...cur, method: chip.dataset.m } });
+    syncNative();
     renderPrayer();
   });
 
@@ -268,6 +278,7 @@ export async function renderCities(q = '') {
       lat: Number(btn.dataset.lat), lon: Number(btn.dataset.lon), tz: btn.dataset.tz,
       method: defaultMethod(btn.dataset.cc),
     } });
+    syncNative();
     location.hash = '#/prayer';
   });
 }

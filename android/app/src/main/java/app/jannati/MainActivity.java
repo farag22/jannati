@@ -1,0 +1,153 @@
+package app.jannati;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.webkit.WebViewAssetLoader;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+public class MainActivity extends Activity {
+    private WebView web;
+    private WebViewAssetLoader loader;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        loader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this, "www"))
+                .build();
+
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setGeolocationEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                cb.invoke(origin, true, false);
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "JannatiNative");
+        setContentView(web);
+        web.loadUrl("https://appassets.androidplatform.net/index.html");
+
+        Alarms.schedule(this);
+        requestNotificationPermission();
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 11);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) { web.goBack(); return; }
+        super.onBackPressed();
+    }
+
+    public class Bridge {
+        @JavascriptInterface
+        public void syncSettings(String json) {
+            Prefs.save(MainActivity.this, json);
+            Alarms.schedule(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String platform() { return "android"; }
+
+        @JavascriptInterface
+        public void requestPermissions() {
+            runOnUiThread(() -> {
+                requestNotificationPermission();
+                if (Build.VERSION.SDK_INT >= 31) {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void testAdhan(String id) {
+            Intent svc = new Intent(MainActivity.this, AdhanService.class);
+            svc.putExtra("prayer", 0);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
+        }
+
+        @JavascriptInterface
+        public void stopAdhan() {
+            stopService(new Intent(MainActivity.this, AdhanService.class));
+        }
+
+        @JavascriptInterface
+        public void downloadAdhan(String id, String url) {
+            new Thread(() -> {
+                try {
+                    URL u = new URL(url);
+                    HttpURLConnection conn = (HttpURLConnection) u.openConnection();
+                    conn.setConnectTimeout(20000);
+                    conn.setReadTimeout(60000);
+                    conn.connect();
+                    if (conn.getResponseCode() != 200) throw new Exception("HTTP " + conn.getResponseCode());
+                    File out = new File(getFilesDir(), "adhan_" + id + ".mp3");
+                    File tmp = new File(getFilesDir(), "adhan_" + id + ".tmp");
+                    InputStream in = conn.getInputStream();
+                    FileOutputStream fos = new FileOutputStream(tmp);
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                    fos.close();
+                    in.close();
+                    if (tmp.renameTo(out)) {
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم حفظ الأذان على الجهاز", Toast.LENGTH_SHORT).show());
+                    }
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "تعذر حفظ الأذان", Toast.LENGTH_SHORT).show());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public boolean hasAdhan(String id) {
+            return new File(getFilesDir(), "adhan_" + id + ".mp3").exists();
+        }
+
+        @JavascriptInterface
+        public String version() { return "1.0"; }
+    }
+}

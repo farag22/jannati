@@ -4,3 +4,12 @@ build/audio-verify-*.json
 build/licences.json
 *.log
 .DS_Store
+node_modules/
+build/shots/
+build/audio-verify-*.json
+build/licences.json
+*.log
+.DS_Store
+android/app/build/
+android/.gradle/
+android/app/src/main/assets/www/
