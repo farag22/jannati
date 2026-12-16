@@ -1,7 +1,7 @@
 import { store } from './store.js';
 import * as data from './data.js';
 import { esc, fmtNum, fmtBytes, toast, haptic, isOnline } from './ui.js';
-import { prayerTimes, formatInTz, hijriDate, qiblaBearing, countdown, METHODS, PRAYER_KEYS } from './prayer.js';
+import { prayerTimes, upcomingPrayer, formatInTz, hijriDate, qiblaBearing, countdown, METHODS, PRAYER_KEYS } from './prayer.js';
 import * as notify from './notify.js';
 import { isNative, nativeTestAdhan, nativeStopAdhan, nativeDownloadAdhan, nativePermissions, syncNative } from './native.js';
 
@@ -15,6 +15,8 @@ export function stopPrayerTimers() {
   if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
   heading = null;
 }
+
+const arDigits = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 const PRAYER_NAMES = [['fajr', 'الفجر'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
 
@@ -67,7 +69,7 @@ export async function renderPrayer() {
         <div class="compass">
           <div class="compass-ring"></div>
           <div class="compass-needle" id="needle" style="transform:rotate(${bearing}deg)"></div>
-          <div class="compass-kaaba">🕋</div>
+          <div class="compass-kaaba"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#d9b46c" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></div>
         </div>
         <div class="qibla-info">
           <b id="qiblaDeg">${bearing.toFixed(0)}°</b>
@@ -117,11 +119,11 @@ export async function renderPrayer() {
     }).join('');
     const timesEl = document.getElementById('phTimes');
     if (timesEl) timesEl.innerHTML = rows;
-    const np = PRAYER_NAMES.map(([k, label]) => ({ k, label, at: t[k] })).find((x) => x.at && x.at.getTime() > Date.now());
+    const np = upcomingPrayer({ lat: loc.lat, lon: loc.lon, method: loc.method || 'mwl' });
     const nextEl = document.getElementById('phNext');
     const cntEl = document.getElementById('phCount');
-    if (nextEl) nextEl.textContent = np ? `الصلاة القادمة: ${np.label} — ${formatInTz(np.at, loc.tz)}` : 'انتهت صلوات اليوم';
-    if (cntEl) cntEl.textContent = np ? countdown(np.at.getTime() - Date.now()) : '';
+    if (nextEl) nextEl.textContent = np ? `${np.tomorrow ? 'فجر الغد' : 'الصلاة القادمة: ' + np.label} — ${formatInTz(np.at, loc.tz)}` : '—';
+    if (cntEl) cntEl.textContent = np ? arDigits(countdown(np.at.getTime() - Date.now())) : '';
   };
   paint();
   tickTimer = setInterval(paint, 1000);

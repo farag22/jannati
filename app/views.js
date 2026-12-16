@@ -4,6 +4,7 @@ import { player } from './player.js';
 import { esc, fmtBytes, fmtNum, haptic, isOnline, normalizeArabic, skeletonRows, toast } from './ui.js';
 import { shareAyah } from './share.js';
 import { openReciterSheet } from './sheet.js';
+import { prayerTimes, upcomingPrayer, formatInTz } from './prayer.js';
 
 const view = () => document.getElementById('view');
 const mount = (html) => { const v = view(); v.innerHTML = html; return v; };
@@ -55,6 +56,28 @@ export async function renderHome() {
 
   const meta = verse ? surahMeta(sNo) : null;
 
+  // الصلاة القادمة — بطاقة أعلى الرئيسية
+  const pr = store.getSettings().prayer;
+  let prayerCard = '';
+  if (pr) {
+    let np = null;
+    try { np = upcomingPrayer({ lat: pr.lat, lon: pr.lon, method: pr.method || 'mwl' }); } catch (e) { np = null; }
+    prayerCard = `
+      <a class="row home-prayer" href="#/prayer">
+        <span class="row-num"><svg style="width:18px;height:18px"><use href="#i-moon"/></svg></span>
+        <span class="row-main"><strong>${np ? (np.tomorrow ? 'فجر الغد' : 'الصلاة القادمة: ' + np.label) : 'مواقيت الصلاة'}</strong>
+          <small>${esc(pr.city || 'موقعي')}${np ? ' • ' + esc(formatInTz(np.at, pr.tz)) : ''}</small></span>
+        <span class="row-side"><span class="pill">الأذان</span></span>
+      </a>`;
+  } else {
+    prayerCard = `
+      <a class="row home-prayer" href="#/prayer">
+        <span class="row-num"><svg style="width:18px;height:18px"><use href="#i-moon"/></svg></span>
+        <span class="row-main"><strong>مواقيت الصلاة والأذان</strong><small>اختر مدينتك مرة واحدة — بدون إنترنت</small></span>
+        <span class="row-side"><span class="pill">تفعيل</span></span>
+      </a>`;
+  }
+
   mount(`
     <div class="page">
       <div class="hero">
@@ -86,6 +109,8 @@ export async function renderHome() {
           </div>
         </div>
       </div>
+
+      ${prayerCard}
 
       ${last && last.surah ? `
       <div class="sec-head"><h2>أكمل من حيث توقفت</h2><span class="hint">${esc(last.reciterName || '')}</span></div>

@@ -27,8 +27,8 @@ async function route() {
     else if (a === 'quran') { setActiveTab('quran'); views.renderQuran(); }
     else if (a === 'surah') { setActiveTab('quran'); await views.renderSurah(Number(b) || 1); }
     else if (a === 'search') { setActiveTab('quran'); await views.renderSearch(hashQuery('q')); }
-    else if (a === 'prayer') { setActiveTab('home'); await views2.renderPrayer(); }
-    else if (a === 'cities') { setActiveTab('home'); await views2.renderCities(hashQuery('q')); }
+    else if (a === 'prayer') { setActiveTab('prayer'); await views2.renderPrayer(); }
+    else if (a === 'cities') { setActiveTab('prayer'); await views2.renderCities(hashQuery('q')); }
     else if (a === 'istighfar') { setActiveTab('adhkar'); views2.renderIstighfar(); }
     else if (a === 'hadith') {
       setActiveTab('hadith');

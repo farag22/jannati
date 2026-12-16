@@ -550,3 +550,8 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
 .is-count{font-size:52px;font-weight:700;color:#f7efdb;font-variant-numeric:tabular-nums;line-height:1.1}
 .is-sub{font-size:11px;color:var(--muted-2)}
 .istighfar-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+
+/* ---------- home: next prayer card ---------- */
+.home-prayer{margin-top:16px;border:1px solid rgba(217,180,108,.22);
+  background:linear-gradient(180deg,rgba(24,54,44,.72),rgba(12,34,28,.6))}
+.home-prayer .pill{color:var(--gold-2);border-color:rgba(217,180,108,.35)}

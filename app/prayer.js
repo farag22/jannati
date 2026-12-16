@@ -133,6 +133,16 @@ export function nextPrayer(times, now = new Date()) {
   return null;
 }
 
+export function upcomingPrayer({ lat, lon, method = 'mwl', now = new Date() }) {
+  const today = prayerTimes({ date: now, lat, lon, method });
+  const np = nextPrayer(today, now);
+  if (np) return np;
+  const tm = new Date(now.getTime() + 86400000);
+  const t = prayerTimes({ date: tm, lat, lon, method });
+  if (t.fajr) return { key: 'fajr', label: 'الفجر (غدًا)', at: t.fajr, tomorrow: true };
+  return null;
+}
+
 export function countdown(ms) {
   if (ms < 0) ms = 0;
   const h = Math.floor(ms / 3600000);
