@@ -156,6 +156,7 @@ export function renderQuran() {
         <span class="row-main"><strong>${esc(rec ? rec.name : '')}</strong><small>${esc(rec ? rec.style : '')}</small></span>
         <span class="row-side"><span class="pill">تغيير القارئ</span></span>
       </button>
+      <button class="btn ghost" id="dlAll" style="width:100%;margin-bottom:10px"><svg><use href="#i-download"/></svg><span>تحميل كل السور للقارئ الحالي</span></button>
       <div class="search-field"><svg><use href="#i-search"/></svg>
         <input id="surahSearch" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off"></div>
       <div class="filters" style="margin-top:10px">
@@ -167,6 +168,26 @@ export function renderQuran() {
     </div>`);
 
   document.getElementById('reciterRow').addEventListener('click', () => openReciterSheet(() => renderQuran()));
+
+  let cancelAll = false;
+  const dlAll = document.getElementById('dlAll');
+  dlAll.addEventListener('click', async () => {
+    const label = dlAll.querySelector('span');
+    if (dlAll.dataset.busy === '1') { cancelAll = true; label.textContent = 'جارٍ الإيقاف…'; return; }
+    if (!isOnline()) { toast('لا يوجد اتصال — التحميل يحتاج إنترنت'); return; }
+    if (!window.confirm('سيتم تحميل ١١٤ سورة للقارئ الحالي على الجهاز. قد تحتاج مساحة أكبر من جيجابايت. نكمل؟')) return;
+    dlAll.dataset.busy = '1';
+    cancelAll = false;
+    let done = 0;
+    for (let n = 1; n <= 114 && !cancelAll; n++) {
+      label.textContent = `تحميل ${n} من ١١٤ — ${done} تم`;
+      try { await player.download(n); done++; } catch (e) { /* skip this surah, keep going */ }
+    }
+    dlAll.dataset.busy = '';
+    label.textContent = cancelAll ? `تم إيقاف التحميل بعد ${done} سورة` : `تم تحميل ${done} سورة`;
+    toast(cancelAll ? 'تم الإيقاف' : 'تم تحميل كل السور');
+    paintDownloads();
+  });
 
   const list = document.getElementById('surahList');
   const search = document.getElementById('surahSearch');
@@ -337,7 +358,8 @@ export function renderHadithBooks() {
             <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
           </a>`).join('')}
       </div>
-      <p class="note">الصحيحان كاملًا، والباقي مقتصر على ما حكم أئمة الحديث بصحته (صحيح، صحيح الإسناد، حسن صحيح، متفق عليه)، وكل حديث يظهر بحكمه.</p>
+      <p class="note">الصحيحان كاملان بكل أحاديثهما. والسنن والموطأ مقتصرة على ما حكم المصدر بصحته (صحيح، صحيح الإسناد، حسن صحيح، متفق عليه)، وكل حديث يظهر بحكمه.
+      <br>ملاحظة أمانة: ١٤٢ حديثًا حكم المصدر بصحتها لكن نصّها غير موجود في البيانات الرقمية (٥٤ الترمذي، ٧٣ النسائي، ٢ ابن ماجه، ١٣ الموطأ)، فلم نعرضها بدلًا من عرض نص غير مؤكد.</p>
     </div>`);
 }
 
@@ -542,6 +564,13 @@ export async function renderSettings() {
         <button class="fchip ${s.fontScale === 1.15 ? 'on' : ''}" data-fs="1.15">كبير</button>
       </div>
 
+      <div class="sec-head"><h2>التطبيق على الشاشة</h2></div>
+      <div class="card pad">
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.8">أضف «جنتي» إلى شاشة هاتفك ليفتح كتطبيق مستقل ويعمل بدون إنترنت.</div>
+        <button class="btn gold" id="installBtn" style="margin-top:12px"><svg><use href="#i-download"/></svg> تثبيت التطبيق</button>
+        <p class="note" id="installNote"></p>
+      </div>
+
       <div class="sec-head"><h2>التخزين</h2></div>
       <div class="card pad">
         <div style="display:flex;justify-content:space-between;font-size:12.5px">
@@ -575,6 +604,19 @@ export async function renderSettings() {
     </div>`);
 
   document.getElementById('reciterRow').addEventListener('click', () => openReciterSheet(() => renderSettings()));
+  const installBtn = document.getElementById('installBtn');
+  const installNote = document.getElementById('installNote');
+  installBtn.addEventListener('click', async () => {
+    const evt = window.__jannatiInstall;
+    if (evt) {
+      evt.prompt();
+      const res = await evt.userChoice.catch(() => null);
+      window.__jannatiInstall = null;
+      installNote.textContent = res && res.outcome === 'accepted' ? 'تم التثبيت.' : 'لم يكتمل التثبيت.';
+    } else {
+      installNote.textContent = 'من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية» — التطبيق يثبّت نفسه من هناك.';
+    }
+  });
   document.getElementById('fontRow').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-fs]');
     if (!chip) return;

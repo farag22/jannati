@@ -231,4 +231,9 @@ async function boot() {
 
 window.__jannati = { player, store, views };
 
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__jannatiInstall = e;
+});
+
 boot();
