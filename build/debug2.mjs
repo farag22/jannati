@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio']});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+p.on('pageerror', e=>console.log('PAGEERROR', e.message.slice(0,300)));
+await p.goto('http://127.0.0.1:4173/', {waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,1500));
+const box = await p.$eval('.tab[data-tab="quran"]', el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
+console.log('tab box', JSON.stringify(box));
+await p.click('.tab[data-tab="quran"]');
+await new Promise(r=>setTimeout(r,2000));
+console.log('hash after click:', await p.evaluate(()=>location.hash));
+console.log('rows:', await p.evaluate(()=>document.querySelectorAll('#surahList .row').length));
+const el = await p.evaluate(()=>{ const e=document.elementFromPoint(195, 800); return e ? e.outerHTML.slice(0,140) : 'none'; });
+console.log('elementFromPoint bottom:', el);
+await b.close();

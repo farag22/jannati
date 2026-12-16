@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio']});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+p.on('console', m=>console.log('CONSOLE', m.type(), m.text().slice(0,300)));
+p.on('pageerror', e=>console.log('PAGEERROR', e.message.slice(0,300)));
+await p.evaluateOnNewDocument(()=>{ window.addEventListener('unhandledrejection', e=>console.log('REJECTION', String(e.reason && e.reason.stack || e.reason))); });
+await p.goto('http://127.0.0.1:4173/', {waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,1200));
+await p.evaluate(()=>{ location.hash = '#/quran'; });
+await new Promise(r=>setTimeout(r,2500));
+console.log('--- view html (first 600) ---');
+console.log(await p.evaluate(()=>document.getElementById('view').innerHTML.slice(0,600)));
+console.log('--- rows ---', await p.evaluate(()=>document.querySelectorAll('#surahList .row').length));
+console.log('--- index loaded ---', await p.evaluate(()=>!!(window.__jannati && window.__jannati.views.getIndex())));
+await b.close();

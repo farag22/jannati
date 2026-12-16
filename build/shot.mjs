@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio','--hide-scrollbars']});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+p.on('pageerror', e=>console.log('PAGEERROR', e.message.slice(0,200)));
+await p.goto('http://127.0.0.1:4173/', {waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,2500));
+await p.screenshot({path:'/workspace/jannati/build/shots/20-home.png'});
+await p.evaluate(()=>{location.hash='#/surah/32';});
+await new Promise(r=>setTimeout(r,2500));
+await p.screenshot({path:'/workspace/jannati/build/shots/21-surah.png'});
+await p.evaluate(()=>{location.hash='#/hadith';});
+await new Promise(r=>setTimeout(r,1800));
+await p.screenshot({path:'/workspace/jannati/build/shots/22-hadith.png'});
+await b.close();
+console.log('shots done');

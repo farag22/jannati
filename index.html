@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05130f">
+<meta name="description" content="جنتي — القرآن الكريم كاملًا بأصوات كل المشايخ، الأحاديث الصحيحة، والأذكار. تعمل بدون إنترنت.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="جنتي">
+<title>جنتي — قرآن وأحاديث وأذكار</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="preload" href="/assets/fonts/cairo-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/cairo-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/app.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2V19a1.6 1.6 0 0 1-1.6 1.6h-3.2v-5.4H8.8v5.4H5.6A1.6 1.6 0 0 1 4 19z"/></symbol>
+  <symbol id="i-quran" viewBox="0 0 24 24"><path d="M4 5.4c2.7-1.1 5.4-1.1 8 .6 2.6-1.7 5.3-1.7 8-.6v13.2c-2.7-1.1-5.4-1.1-8 .6-2.6-1.7-5.3-1.7-8-.6z"/><path d="M12 6v13.2"/></symbol>
+  <symbol id="i-hadith" viewBox="0 0 24 24"><path d="M6 4h9.4A2.6 2.6 0 0 1 18 6.6V20H8.6A2.6 2.6 0 0 1 6 17.4z"/><path d="M9.2 8.4h5.6M9.2 12h5.6"/></symbol>
+  <symbol id="i-adhkar" viewBox="0 0 24 24"><path d="M5 6.6a7 7 0 0 1 0 10.8"/><path d="M8.6 9a4 4 0 0 1 0 6"/><path d="M14.2 4.6a10 10 0 0 1 0 14.8"/><path d="M17.6 8.2a5.4 5.4 0 0 1 0 7.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.6 19 12 8 18.4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5.6" width="3.6" height="12.8" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.4" y="5.6" width="3.6" height="12.8" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6.4 15 12 6 17.6z" fill="currentColor" stroke="none"/><rect x="16.6" y="5.6" width="2.2" height="12.8" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6.4 9 12l9 5.6z" fill="currentColor" stroke="none"/><rect x="5.2" y="5.6" width="2.2" height="12.8" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="m7.6 10.4 4.4 4.4 4.4-4.4"/><path d="M5 18.6h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m15.6 15.6 4 4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5.6 7.4h12.8"/><path d="M9.4 7.4V5.6h5.2v1.8"/><path d="M7.2 7.4 8 19h8l.8-11.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.6v2.2M12 18.2v2.2M20.4 12h-2.2M5.8 12H3.6M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.6h10v15l-5-3.4-5 3.4z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.6 5.4 8 12l6.6 6.6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9.4 5.4 16 12l-6.6 6.6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.6" width="6" height="10.4" rx="3"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0"/><path d="M12 17.6V20.4"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3.4 3.4l17.2 17.2"/><path d="M7.6 12.4a7 7 0 0 1 3-1.7"/><path d="M4.4 8.6a12 12 0 0 1 4-2.3"/><path d="M15.6 10.4a7 7 0 0 1 .8.4"/><path d="M19.6 8.6a12 12 0 0 0-6.6-2.9"/><circle cx="12" cy="18" r="1.1" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="bg" aria-hidden="true">
+  <div class="aura aura-1"></div>
+  <div class="aura aura-2"></div>
+  <div class="aura aura-3"></div>
+  <canvas id="motes"></canvas>
+  <div class="vignette"></div>
+</div>
+
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 40 40"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3b4"/><stop offset=".5" stop-color="#d9b26a"/><stop offset="1" stop-color="#8f6b2e"/></linearGradient></defs><path d="M20 3.6 33.4 11v18L20 36.4 6.6 29V11z" fill="none" stroke="url(#gm)" stroke-width="1.4" opacity=".9"/><path d="M20 9.4 28.6 14v12L20 30.6 11.4 26V14z" fill="none" stroke="url(#gm)" stroke-width="1" opacity=".55"/><circle cx="20" cy="20" r="3.1" fill="url(#gm)"/></svg>
+    </span>
+    <div class="brand-text">
+      <h1>جنتي</h1>
+      <p>قرآن • حديث • أذكار</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <div class="net-pill" id="netPill" data-online="1"><span class="dot"></span><span class="net-label">متصل</span></div>
+    <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg><use href="#i-settings"/></svg></button>
+  </div>
+</header>
+
+<main id="view" class="view" aria-live="polite"></main>
+
+<div class="player" id="player" hidden>
+  <div class="player-progress" id="playerProgress"><div class="player-progress-fill" id="playerFill"></div></div>
+  <div class="player-body">
+    <button class="player-art" id="playerArt" aria-label="فتح السورة">
+      <svg><use href="#i-quran"/></svg>
+    </button>
+    <div class="player-meta" id="playerMeta">
+      <strong id="playerSurah">—</strong>
+      <span id="playerReciter">—</span>
+    </div>
+    <div class="player-controls">
+      <button class="icon-btn sm" id="prevBtn" aria-label="السابق"><svg><use href="#i-prev"/></svg></button>
+      <button class="player-play" id="playBtn" aria-label="تشغيل"><svg><use href="#i-play"/></svg></button>
+      <button class="icon-btn sm" id="nextBtn" aria-label="التالي"><svg><use href="#i-next"/></svg></button>
+    </div>
+    <button class="icon-btn sm dl-btn" id="playerDl" aria-label="تحميل السورة"><svg><use href="#i-download"/></svg></button>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="التنقل">
+  <a class="tab" href="#/" data-tab="home"><svg><use href="#i-home"/></svg><span>الرئيسية</span></a>
+  <a class="tab" href="#/quran" data-tab="quran"><svg><use href="#i-quran"/></svg><span>القرآن</span></a>
+  <a class="tab" href="#/hadith" data-tab="hadith"><svg><use href="#i-hadith"/></svg><span>الحديث</span></a>
+  <a class="tab" href="#/adhkar" data-tab="adhkar"><svg><use href="#i-adhkar"/></svg><span>الأذكار</span></a>
+</nav>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<section class="sheet" id="reciterSheet" hidden aria-label="اختيار القارئ">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <h2>اختر القارئ</h2>
+    <button class="icon-btn" id="sheetClose" aria-label="إغلاق"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="search-field">
+    <svg><use href="#i-search"/></svg>
+    <input id="reciterSearch" type="search" placeholder="ابحث باسم الشيخ أو الرواية" autocomplete="off">
+  </div>
+  <div class="reciter-list" id="reciterList"></div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="/app/main.js"></script>
+</body>
+</html>

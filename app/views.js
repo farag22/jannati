@@ -1,0 +1,587 @@
+import { store } from './store.js';
+import * as data from './data.js';
+import { player } from './player.js';
+import { esc, fmtBytes, fmtNum, haptic, isOnline, skeletonRows, toast } from './ui.js';
+import { openReciterSheet } from './sheet.js';
+
+const view = () => document.getElementById('view');
+const mount = (html) => { const v = view(); v.innerHTML = html; return v; };
+
+let quranIndex = null;
+let hadithManifest = null;
+let adhkarData = null;
+
+export async function bootData() {
+  const [idx, manifest, adh] = await Promise.all([
+    data.getQuranIndex(), data.getHadithManifest(), data.getAdhkar(),
+  ]);
+  quranIndex = idx;
+  hadithManifest = manifest;
+  adhkarData = adh;
+  player.setNames(idx.map((s) => s.name));
+  return { quranIndex, hadithManifest, adhkarData };
+}
+
+export const getIndex = () => quranIndex;
+const surahMeta = (n) => quranIndex[n - 1];
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'صباح الخير';
+  if (h < 18) return 'طاب مساؤك';
+  return 'مساء الخير';
+}
+
+/* ---------------- home ---------------- */
+export async function renderHome() {
+  const totalHadith = hadithManifest.reduce((a, b) => a + b.kept, 0);
+  const last = store.getLast();
+  const rec = player.reciter();
+
+  // آية اليوم — real text, deterministic per day
+  const day = Math.floor(Date.now() / 86400000);
+  const sNo = ((day * 13) % 114) + 1;
+  let verse = null;
+  try {
+    const s = await data.getSurah(sNo);
+    let i = (day * 7) % s.ayahs.length;
+    for (let k = 0; k < s.ayahs.length; k++) {
+      const cand = s.ayahs[(i + k) % s.ayahs.length];
+      if (cand.t.length > 40 && cand.t.length < 240) { i = (i + k) % s.ayahs.length; verse = cand; break; }
+    }
+    if (!verse) verse = s.ayahs[i];
+  } catch (e) { /* offline first run */ }
+
+  const meta = verse ? surahMeta(sNo) : null;
+
+  mount(`
+    <div class="page">
+      <div class="hero">
+        <svg class="arch-svg" viewBox="0 0 200 260" aria-hidden="true" preserveAspectRatio="xMidYMin meet">
+          <defs>
+            <linearGradient id="archGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f7e6bb" stop-opacity=".9"/>
+              <stop offset=".55" stop-color="#d9b46c" stop-opacity=".45"/>
+              <stop offset="1" stop-color="#8f6b2e" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="archGlow" cx="50%" cy="30%" r="60%">
+              <stop offset="0" stop-color="#d9b46c" stop-opacity=".22"/>
+              <stop offset="1" stop-color="#d9b46c" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="100" cy="96" rx="96" ry="104" fill="url(#archGlow)"/>
+          <path d="M100 8C44 8 16 54 16 106v148h168V106C184 54 156 8 100 8z" fill="none" stroke="url(#archGrad)" stroke-width="1.7"/>
+          <path d="M100 30C58 30 36 66 36 108v146h128V108c0-42-22-78-64-78z" fill="none" stroke="url(#archGrad)" stroke-width="1.2" opacity=".85"/>
+          <path d="M100 52c-28 0-44 26-44 58v144h88V110c0-32-16-58-44-58z" fill="none" stroke="url(#archGrad)" stroke-width="1" opacity=".65"/>
+          <circle cx="100" cy="150" r="5" fill="url(#archGrad)" opacity=".6"/>
+        </svg>
+        <div class="hero-inner">
+          <div class="hero-eyebrow">${greeting()} — آية اليوم</div>
+          <div class="ayah">${verse ? esc(verse.t) : '﴿ وَقُل رَّبِّ زِدْنِي عِلْمًا ﴾'}</div>
+          <div class="ayah-src">${meta ? `سورة ${esc(meta.name)} • آية ${fmtNum(verse.n)}` : ''}</div>
+          <div class="hero-cta">
+            <a class="btn gold" href="#/surah/${sNo}"><svg><use href="#i-quran"/></svg> اقرأ السورة</a>
+            <a class="btn ghost" href="#/adhkar"><svg><use href="#i-adhkar"/></svg> أذكار اليوم</a>
+          </div>
+        </div>
+      </div>
+
+      ${last && last.surah ? `
+      <div class="sec-head"><h2>أكمل من حيث توقفت</h2><span class="hint">${esc(last.reciterName || '')}</span></div>
+      <button class="row last-card" id="resumeBtn">
+        <span class="row-num"><span>${fmtNum(last.surah)}</span></span>
+        <span class="row-main"><strong>سورة ${esc((quranIndex[last.surah - 1] || {}).name || '')}</strong>
+          <small>اضغط للمتابعة</small></span>
+        <span class="row-side"><span class="pill">تشغيل</span></span>
+      </button>` : ''}
+
+      <div class="sec-head"><h2>ابدأ من هنا</h2><span class="hint">يعمل بدون إنترنت</span></div>
+      <div class="tiles stagger">
+        <a class="tile" href="#/quran">
+          <span class="tile-ico"><svg><use href="#i-quran"/></svg></span>
+          <strong>القرآن الكريم</strong>
+          <small>١١٤ سورة • كل المشايخ</small>
+        </a>
+        <a class="tile" href="#/hadith">
+          <span class="tile-ico"><svg><use href="#i-hadith"/></svg></span>
+          <strong>الأحاديث الصحيحة</strong>
+          <small>${fmtNum(totalHadith)} حديث • ${fmtNum(hadithManifest.length)} كتب</small>
+        </a>
+        <a class="tile" href="#/adhkar">
+          <span class="tile-ico"><svg><use href="#i-adhkar"/></svg></span>
+          <strong>الأذكار</strong>
+          <small>${fmtNum(adhkarData.length)} بابًا من حصن المسلم</small>
+        </a>
+        <a class="tile" href="#/downloads">
+          <span class="tile-ico"><svg><use href="#i-download"/></svg></span>
+          <strong>التحميلات</strong>
+          <small>${fmtNum(store.getDownloads().length)} سورة محفوظة</small>
+        </a>
+      </div>
+
+      <div class="sec-head"><h2>القارئ الحالي</h2><span class="hint">${fmtNum(player.reciters().length)} رواية</span></div>
+      <button class="row" id="reciterRow">
+        <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-mic"/></svg></span>
+        <span class="row-main"><strong>${esc(rec ? rec.name : '')}</strong><small>${esc(rec ? rec.style : '')}</small></span>
+        <span class="row-side"><span class="pill">تغيير</span></span>
+      </button>
+
+      <div class="sec-head"><h2>أذكار سريعة</h2></div>
+      <div class="filters" id="quickAdhkar">
+        ${['أذكار الصباح والمساء', 'أذكار النوم', 'أذكار الاستيقاظ من النوم', 'أذكار بعد السلام من الصلاة']
+          .map((name) => {
+            const cat = adhkarData.find((c) => c.name === name);
+            return cat ? `<a class="fchip" href="#/adhkar/${cat.id}">${esc(name)}</a>` : '';
+          }).join('')}
+      </div>
+
+      <p class="note">المصادر: نص القرآن برواية حفص عن عاصم (رسم عثماني) من مشروع التنزيل، والتلاوات من mp3quran.net، والأحاديث من مجموعات سنّة.كوم المصنّفة، والأذكار من حصن المسلم. التفاصيل في الإعدادات.</p>
+    </div>`);
+
+  const resume = document.getElementById('resumeBtn');
+  if (resume) resume.addEventListener('click', () => {
+    player.play(last.surah, { startAt: last.time || 0 }).catch(() => toast('تعذر التشغيل — تحقق من الاتصال'));
+  });
+  document.getElementById('reciterRow').addEventListener('click', () => openReciterSheet(() => renderHome()));
+}
+
+/* ---------------- quran ---------------- */
+export function renderQuran() {
+  const rec = player.reciter();
+  mount(`
+    <div class="page">
+      <div class="page-head"><div><h2>القرآن الكريم</h2><p>١١٤ سورة • حفص عن عاصم</p></div></div>
+      <button class="row" id="reciterRow" style="margin-bottom:12px">
+        <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-mic"/></svg></span>
+        <span class="row-main"><strong>${esc(rec ? rec.name : '')}</strong><small>${esc(rec ? rec.style : '')}</small></span>
+        <span class="row-side"><span class="pill">تغيير القارئ</span></span>
+      </button>
+      <div class="search-field"><svg><use href="#i-search"/></svg>
+        <input id="surahSearch" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off"></div>
+      <div class="filters" style="margin-top:10px">
+        <button class="fchip on" data-f="all">الكل</button>
+        <button class="fchip" data-f="makkah">مكية</button>
+        <button class="fchip" data-f="madinah">مدنية</button>
+      </div>
+      <div class="list" id="surahList" style="margin-top:12px">${skeletonRows(8)}</div>
+    </div>`);
+
+  document.getElementById('reciterRow').addEventListener('click', () => openReciterSheet(() => renderQuran()));
+
+  const list = document.getElementById('surahList');
+  const search = document.getElementById('surahSearch');
+  let filter = 'all';
+  let query = '';
+
+  const draw = () => {
+    const q = query.trim();
+    const rows = quranIndex.filter((s) => {
+      if (filter !== 'all' && s.rev !== filter) return false;
+      if (!q) return true;
+      return s.name.includes(q) || String(s.n) === q || String(s.n) === q.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    });
+    list.innerHTML = rows.map((s) => `
+      <div class="row" data-n="${s.n}">
+        <span class="row-num"><span>${fmtNum(s.n)}</span></span>
+        <a class="row-main" href="#/surah/${s.n}" style="display:block">
+          <strong>${esc(s.name)}</strong>
+          <small>${s.rev === 'makkah' ? 'مكية' : 'مدنية'} • ${fmtNum(s.count)} آية</small>
+        </a>
+        <span class="row-side">
+          <button class="dl-chip" data-dl="${s.n}" aria-label="تحميل"><svg><use href="#i-download"/></svg><span class="ring"></span></button>
+        </span>
+      </div>`).join('') || '<div class="empty">لا توجد سورة بهذا الاسم</div>';
+    paintDownloads();
+  };
+
+  search.addEventListener('input', (e) => { query = e.target.value; draw(); });
+  document.querySelectorAll('.fchip[data-f]').forEach((chip) => chip.addEventListener('click', () => {
+    document.querySelectorAll('.fchip[data-f]').forEach((c) => c.classList.remove('on'));
+    chip.classList.add('on');
+    filter = chip.dataset.f;
+    draw();
+  }));
+  list.addEventListener('click', (e) => {
+    const dl = e.target.closest('[data-dl]');
+    if (dl) { e.preventDefault(); startDownload(Number(dl.dataset.dl), dl); }
+  });
+  draw();
+}
+
+async function paintDownloads() {
+  const rec = player.reciter();
+  if (!rec) return;
+  document.querySelectorAll('[data-dl]').forEach(async (chip) => {
+    const n = Number(chip.dataset.dl);
+    const url = data.surahAudioUrl(rec, n);
+    const st = player.dlState(url);
+    if (st && st.state === 'busy') {
+      chip.dataset.state = 'busy';
+      chip.style.setProperty('--p', Math.round((st.progress || 0) * 100));
+      return;
+    }
+    const done = await player.isDownloaded(url);
+    chip.dataset.state = done ? 'done' : 'idle';
+    chip.querySelector('use').setAttribute('href', done ? '#i-check' : '#i-download');
+  });
+}
+
+async function startDownload(n, chip) {
+  const rec = player.reciter();
+  if (!isOnline()) { toast('لا يوجد اتصال — التحميل يحتاج إنترنت'); return; }
+  const url = data.surahAudioUrl(rec, n);
+  if (await player.isDownloaded(url)) {
+    toast('السورة محفوظة بالفعل — اضغط مطولًا لحذفها');
+    return;
+  }
+  toast('جارٍ التحميل…');
+  try {
+    await player.download(n);
+    toast('تم حفظ السورة للاستخدام بدون إنترنت');
+    paintDownloads();
+  } catch (e) {
+    toast('تعذر التحميل — حاول مرة أخرى');
+  }
+}
+
+/* ---------------- surah reader ---------------- */
+export async function renderSurah(n) {
+  const meta = surahMeta(n);
+  mount(`<div class="page"><div class="skeleton-wrap">${skeletonRows(6)}</div></div>`);
+  let surah;
+  try { surah = await data.getSurah(n); }
+  catch (e) {
+    mount(`<div class="page"><div class="empty">تعذر تحميل السورة. ${isOnline() ? 'حاول مرة أخرى.' : 'أنت بدون اتصال وهذه السورة غير محفوظة.'}</div></div>`);
+    return;
+  }
+  const rec = player.reciter();
+  const url = data.surahAudioUrl(rec, n);
+  const downloaded = await player.isDownloaded(url);
+
+  mount(`
+    <div class="page">
+      <div class="reader-head">
+        <a class="back floating" href="#/quran" aria-label="رجوع"><svg><use href="#i-back"/></svg></a>
+        <div class="surah-title">سورة ${esc(meta.name)}</div>
+        <div class="surah-sub">${meta.rev === 'makkah' ? 'مكية' : 'مدنية'} • ترتيبها ${fmtNum(meta.n)} • ${fmtNum(meta.count)} آية</div>
+        ${meta.bismillah ? '<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
+        <div class="reader-actions">
+          <button class="btn gold" id="playSurah"><svg><use href="#i-play"/></svg> تشغيل</button>
+          <button class="btn ghost" id="dlSurah" data-state="${downloaded ? 'done' : 'idle'}">
+            <svg><use href="${downloaded ? '#i-check' : '#i-download'}"/></svg>
+            <span>${downloaded ? 'محفوظة' : 'تحميل'}</span>
+          </button>
+          <button class="btn ghost" id="pickReciter"><svg><use href="#i-mic"/></svg> ${esc(rec ? rec.name : '')}</button>
+        </div>
+      </div>
+      <div id="ayahs" class="stagger">
+        ${surah.ayahs.map((a) => ayahCard(n, a)).join('')}
+      </div>
+    </div>`);
+
+  document.getElementById('playSurah').addEventListener('click', () => {
+    player.play(n).catch(() => toast('تعذر التشغيل — تحقق من الاتصال أو حمّل السورة'));
+  });
+  document.getElementById('pickReciter').addEventListener('click', () => openReciterSheet(() => renderSurah(n)));
+  document.getElementById('dlSurah').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (btn.dataset.state === 'done') { toast('محفوظة على جهازك — تعمل بدون إنترنت'); return; }
+    if (!isOnline()) { toast('لا يوجد اتصال — التحميل يحتاج إنترنت'); return; }
+    toast('جارٍ التحميل… قد يستغرق دقيقة');
+    try {
+      await player.download(n);
+      btn.dataset.state = 'done';
+      btn.querySelector('use').setAttribute('href', '#i-check');
+      btn.querySelector('span').textContent = 'محفوظة';
+      toast('تم حفظ السورة');
+    } catch (err) { toast('تعذر التحميل — حاول مرة أخرى'); }
+  });
+
+  document.getElementById('ayahs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mark]');
+    if (!btn) return;
+    const on = store.toggleAyahMark(btn.dataset.mark);
+    btn.classList.toggle('on', on);
+    haptic();
+    toast(on ? 'تمت الإشارة إلى الآية' : 'تم إلغاء الإشارة', 1400);
+  });
+}
+
+function ayahCard(surahNo, a) {
+  const ref = `${surahNo}:${a.n}`;
+  const marked = store.isAyahMarked(ref);
+  return `<div class="ayah-card">
+    <div class="ayah-text">${esc(a.t)}</div>
+    <div class="ayah-foot">
+      <span class="ayah-num">${fmtNum(a.n)}${a.s ? ' <span class="sajda">سجدة</span>' : ''}</span>
+      <span class="ayah-tools">
+        <button data-mark="${ref}" class="${marked ? 'on' : ''}" aria-label="إشارة"><svg><use href="#i-bookmark"/></svg></button>
+      </span>
+    </div>
+  </div>`;
+}
+
+/* ---------------- hadith ---------------- */
+export function renderHadithBooks() {
+  mount(`
+    <div class="page">
+      <div class="page-head"><div><h2>الأحاديث الصحيحة</h2>
+        <p>${fmtNum(hadithManifest.reduce((a, b) => a + b.kept, 0))} حديثًا • ${fmtNum(hadithManifest.length)} كتب</p></div></div>
+      <div class="list">
+        ${hadithManifest.map((b) => `
+          <a class="row" href="#/hadith/${b.id}">
+            <span class="row-num"><span>${fmtNum(b.kept)}</span></span>
+            <span class="row-main"><strong>${esc(b.title)}</strong>
+              <small>${esc(b.author)}</small>
+              <small class="book-note">${b.mode === 'all' ? 'الكتاب كامل' : `المعروض: ${fmtNum(b.kept)} صحيحًا من ${fmtNum(b.published)}`}</small></span>
+            <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
+          </a>`).join('')}
+      </div>
+      <p class="note">الصحيحان كاملًا، والباقي مقتصر على ما حكم أئمة الحديث بصحته (صحيح، صحيح الإسناد، حسن صحيح، متفق عليه)، وكل حديث يظهر بحكمه.</p>
+    </div>`);
+}
+
+export async function renderHadithChapters(bookId) {
+  const book = hadithManifest.find((b) => b.id === bookId);
+  if (!book) { mount('<div class="page"><div class="empty">الكتاب غير موجود</div></div>'); return; }
+  if (book.chapters.length === 1) { renderHadithChapter(bookId, book.chapters[0].file); return; }
+  mount(`
+    <div class="page">
+      <div class="page-head">
+        <a class="back" href="#/hadith"><svg><use href="#i-back"/></svg></a>
+        <div><h2>${esc(book.title)}</h2><p>${fmtNum(book.chapters.length)} بابًا • ${fmtNum(book.kept)} حديثًا</p></div>
+      </div>
+      <div class="list">
+        ${book.chapters.map((c) => `
+          <a class="row" href="#/hadith/${bookId}/${c.file.replace('.json', '')}">
+            <span class="row-num"><span>${fmtNum(c.id)}</span></span>
+            <span class="row-main"><strong>${esc(c.name)}</strong><small>${fmtNum(c.count)} حديثًا</small></span>
+            <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
+          </a>`).join('')}
+      </div>
+    </div>`);
+}
+
+export async function renderHadithChapter(bookId, sec) {
+  const book = hadithManifest.find((b) => b.id === bookId);
+  const chapter = book && book.chapters.find((c) => c.file.replace('.json', '') === sec || c.file === sec);
+  const file = chapter ? chapter.file : `${sec}.json`;
+  mount(`
+    <div class="page">
+      <div class="page-head">
+        <a class="back" href="#/hadith/${bookId}"><svg><use href="#i-back"/></svg></a>
+        <div><h2>${esc(book ? book.title : '')}</h2><p>${esc(chapter ? chapter.name : '')}</p></div>
+      </div>
+      <div id="hadithList">${skeletonRows(5)}</div>
+    </div>`);
+  let list;
+  try { list = await data.getChapter(bookId, file); }
+  catch (e) {
+    document.getElementById('hadithList').innerHTML = `<div class="empty">تعذر تحميل الباب. ${isOnline() ? 'حاول مرة أخرى.' : 'هذا الباب غير محفوظ بعد.'}</div>`;
+    return;
+  }
+  const wrap = document.getElementById('hadithList');
+  let shown = 0;
+  const PAGE = 25;
+  const draw = () => {
+    const next = list.slice(shown, shown + PAGE);
+    shown += next.length;
+    const html = next.map((h) => `
+      <div class="hadith-card">
+        <div class="hadith-top">
+          <span class="hadith-no">حديث ${fmtNum(h.n)}</span>
+          ${h.g ? `<span class="grade ${h.g === 'حسن' ? 'hasan' : ''}">${esc(h.g)}</span>` : ''}
+        </div>
+        <div class="hadith-text">${esc(h.t)}</div>
+      </div>`).join('');
+    const more = shown < list.length
+      ? `<button class="load-more" id="loadMore">المزيد (${fmtNum(list.length - shown)} متبقٍ)</button>` : '';
+    if (shown === next.length) wrap.innerHTML = html + more;
+    else {
+      const btn = document.getElementById('loadMore');
+      if (btn) btn.remove();
+      wrap.insertAdjacentHTML('beforeend', html + more);
+    }
+    const btn = document.getElementById('loadMore');
+    if (btn) btn.addEventListener('click', draw);
+  };
+  draw();
+}
+
+/* ---------------- adhkar ---------------- */
+export function renderAdhkar() {
+  mount(`
+    <div class="page">
+      <div class="page-head"><div><h2>الأذكار</h2><p>من حصن المسلم • ${fmtNum(adhkarData.length)} بابًا</p></div></div>
+      <div class="list">
+        ${adhkarData.map((c) => `
+          <a class="row" href="#/adhkar/${c.id}">
+            <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-adhkar"/></svg></span>
+            <span class="row-main"><strong>${esc(c.name)}</strong><small>${fmtNum(c.items.length)} ذكر</small></span>
+            <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
+          </a>`).join('')}
+      </div>
+    </div>`);
+}
+
+export function renderAdhkarCat(id) {
+  const cat = adhkarData.find((c) => String(c.id) === String(id));
+  if (!cat) { mount('<div class="page"><div class="empty">الباب غير موجود</div></div>'); return; }
+  const counts = store.getDhikr()[cat.id] || {};
+  mount(`
+    <div class="page">
+      <div class="page-head">
+        <a class="back" href="#/adhkar"><svg><use href="#i-back"/></svg></a>
+        <div><h2>${esc(cat.name)}</h2><p>${fmtNum(cat.items.length)} ذكر</p></div>
+      </div>
+      <div id="dhikrList">
+        ${cat.items.map((it, i) => {
+          const done = (counts[i] || 0) >= it.c;
+          return `<div class="dhikr">
+            <div class="dhikr-text">${esc(it.t)}</div>
+            <div class="dhikr-foot">
+              <span class="dhikr-ref">${esc(it.r || '')}</span>
+              <button class="counter ${done ? 'done' : ''}" data-i="${i}" data-need="${it.c}">
+                <b>${fmtNum(Math.min(counts[i] || 0, it.c))}</b> / ${fmtNum(it.c)}
+              </button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`);
+
+  document.getElementById('dhikrList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.counter');
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    const need = Number(btn.dataset.need);
+    const all = store.getDhikr();
+    const catCounts = all[cat.id] || {};
+    const cur = (catCounts[i] || 0) + 1;
+    catCounts[i] = cur > need ? 0 : cur;
+    all[cat.id] = catCounts;
+    store.setDhikr(all);
+    haptic();
+    btn.querySelector('b').textContent = fmtNum(Math.min(cur, need));
+    btn.classList.toggle('done', cur >= need);
+    if (cur === need) toast('تم بحمد الله', 1200);
+  });
+}
+
+/* ---------------- downloads ---------------- */
+export async function renderDownloads() {
+  await player.refreshDownloads();
+  const list = store.getDownloads().filter((d) => d.surah);
+  const total = list.reduce((a, b) => a + (b.size || 0), 0);
+  const est = await player.storage();
+  mount(`
+    <div class="page">
+      <div class="page-head">
+        <a class="back" href="#/"><svg><use href="#i-back"/></svg></a>
+        <div><h2>التحميلات</h2><p>${fmtNum(list.length)} سورة • ${fmtBytes(total)}</p></div>
+      </div>
+      ${est ? `<div class="card pad">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+          <span>المستخدم على الجهاز</span><span>${fmtBytes(est.usage)} / ${fmtBytes(est.quota)}</span>
+        </div>
+        <div class="bar"><i style="width:${Math.min(100, (est.usage / Math.max(1, est.quota)) * 100).toFixed(1)}%"></i></div>
+      </div>` : ''}
+      <div class="list" style="margin-top:14px">
+        ${list.length ? list.map((d) => `
+          <div class="row">
+            <span class="row-num"><span>${fmtNum(d.surah)}</span></span>
+            <span class="row-main"><strong>سورة ${esc((quranIndex[d.surah - 1] || {}).name || '')}</strong>
+              <small>${esc(d.reciterName || '')} • ${fmtBytes(d.size)}</small></span>
+            <span class="row-side">
+              <button class="dl-chip" data-del="${esc(d.url)}" aria-label="حذف"><svg><use href="#i-trash"/></svg></button>
+            </span>
+          </div>`).join('') : '<div class="empty">لا توجد سور محفوظة بعد.<br>افتح أي سورة واضغط «تحميل» لتشتغل بدون إنترنت.</div>'}
+      </div>
+      ${list.length ? '<button class="load-more" id="clearAll" style="margin-top:16px;color:var(--danger);border-color:rgba(224,131,111,.3)">حذف كل التحميلات</button>' : ''}
+    </div>`);
+
+  document.getElementById('view').addEventListener('click', async (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      await player.removeDownload(del.dataset.del);
+      toast('تم حذف السورة');
+      renderDownloads();
+    }
+  });
+  const clear = document.getElementById('clearAll');
+  if (clear) clear.addEventListener('click', async () => {
+    await player.clearDownloads();
+    toast('تم حذف كل التحميلات');
+    renderDownloads();
+  });
+}
+
+/* ---------------- settings ---------------- */
+export async function renderSettings() {
+  const s = store.getSettings();
+  const rec = player.reciter();
+  const est = await player.storage();
+  mount(`
+    <div class="page">
+      <div class="page-head">
+        <a class="back" href="#/"><svg><use href="#i-back"/></svg></a>
+        <div><h2>الإعدادات</h2><p>جنتي — قرآن وأحاديث وأذكار</p></div>
+      </div>
+
+      <div class="sec-head"><h2>القارئ</h2></div>
+      <button class="row" id="reciterRow">
+        <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-mic"/></svg></span>
+        <span class="row-main"><strong>${esc(rec ? rec.name : '')}</strong><small>${esc(rec ? rec.style : '')}</small></span>
+        <span class="row-side"><span class="pill">تغيير</span></span>
+      </button>
+
+      <div class="sec-head"><h2>حجم خط المصحف</h2></div>
+      <div class="filters" id="fontRow">
+        <button class="fchip ${s.fontScale === 0.9 ? 'on' : ''}" data-fs="0.9">صغير</button>
+        <button class="fchip ${s.fontScale === 1 ? 'on' : ''}" data-fs="1">عادي</button>
+        <button class="fchip ${s.fontScale === 1.15 ? 'on' : ''}" data-fs="1.15">كبير</button>
+      </div>
+
+      <div class="sec-head"><h2>التخزين</h2></div>
+      <div class="card pad">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px">
+          <span>محفوظ على الجهاز</span><b style="color:var(--gold-2)">${fmtBytes(est ? est.usage : 0)}</b>
+        </div>
+        ${est ? `<div class="bar"><i style="width:${Math.min(100, (est.usage / Math.max(1, est.quota)) * 100).toFixed(1)}%"></i></div>
+        <p class="note">المتاح: ${fmtBytes(est.quota)}. كل سورة تُحمَّل مرة واحدة وتبقى على الجهاز.</p>` : ''}
+      </div>
+
+      <div class="sec-head"><h2>المصادر والرخص</h2></div>
+      <div class="source-list">
+        <a href="https://tanzil.net" target="_blank" rel="noopener"><b>نص القرآن — Tanzil</b><span>رسم عثماني</span></a>
+        <a href="https://mp3quran.net" target="_blank" rel="noopener"><b>التلاوات — mp3quran.net</b><span>${fmtNum(player.reciters().length)} رواية</span></a>
+        <a href="https://sunnah.com" target="_blank" rel="noopener"><b>الأحاديث — sunnah.com</b><span>عبر hadith-api</span></a>
+        <a href="https://github.com/rn0x/Adhkar-json" target="_blank" rel="noopener"><b>الأذكار — حصن المسلم</b><span>Adhkar-json</span></a>
+      </div>
+      <p class="note">نص القرآن الكريم لا يُعدَّل، ويُعرض كما ورد من مشروع التنزيل. التلاوات ملك أصحابها وتُبثّ من خوادم mp3quran.net المجانية.</p>
+
+      <div class="sec-head"><h2>عن التطبيق</h2></div>
+      <div class="card pad">
+        <div class="stat-grid">
+          <div class="stat"><b>${fmtNum(114)}</b><span>سورة</span></div>
+          <div class="stat"><b>${fmtNum(quranIndex.reduce((a, b) => a + b.count, 0))}</b><span>آية</span></div>
+          <div class="stat"><b>${fmtNum(player.reciters().length)}</b><span>رواية كاملة</span></div>
+          <div class="stat"><b>${fmtNum(hadithManifest.reduce((a, b) => a + b.kept, 0))}</b><span>حديث</span></div>
+          <div class="stat"><b>${fmtNum(adhkarData.length)}</b><span>باب أذكار</span></div>
+          <div class="stat"><b>${fmtNum(hadithManifest.reduce((a, b) => a + b.chapters.length, 0))}</b><span>باب حديث</span></div>
+        </div>
+        <p class="note">الإصدار ١.٠ — يعمل بدون إنترنت بعد تحميل السور. نصوص القرآن والأحاديث والأذكار كلها محفوظة داخل التطبيق.</p>
+      </div>
+    </div>`);
+
+  document.getElementById('reciterRow').addEventListener('click', () => openReciterSheet(() => renderSettings()));
+  document.getElementById('fontRow').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-fs]');
+    if (!chip) return;
+    const scale = Number(chip.dataset.fs);
+    store.setSettings({ fontScale: scale });
+    document.documentElement.style.setProperty('--quran-size', `${(20.5 * scale).toFixed(1)}px`);
+    document.querySelectorAll('#fontRow .fchip').forEach((c) => c.classList.toggle('on', c === chip));
+    toast('تم تغيير حجم الخط', 1200);
+  });
+}
