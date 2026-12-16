@@ -113,6 +113,16 @@ export async function renderHome() {
           <strong>الأذكار</strong>
           <small>${fmtNum(adhkarData.length)} بابًا من حصن المسلم</small>
         </a>
+        <a class="tile" href="#/prayer">
+          <span class="tile-ico"><svg><use href="#i-moon"/></svg></span>
+          <strong>مواقيت الصلاة</strong>
+          <small>والقبلة والتاريخ الهجري</small>
+        </a>
+        <a class="tile" href="#/istighfar">
+          <span class="tile-ico"><svg><use href="#i-adhkar"/></svg></span>
+          <strong>الاستغفار</strong>
+          <small>عدّادك اليومي والإجمالي</small>
+        </a>
         <a class="tile" href="#/downloads">
           <span class="tile-ico"><svg><use href="#i-download"/></svg></span>
           <strong>التحميلات</strong>
@@ -452,8 +462,7 @@ export function renderHadithBooks() {
             <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
           </a>`).join('')}
       </div>
-      <p class="note">الصحيحان كاملان بكل أحاديثهما. والسنن والموطأ مقتصرة على ما حكم المصدر بصحته (صحيح، صحيح الإسناد، حسن صحيح، متفق عليه)، وكل حديث يظهر بحكمه.
-      <br>ملاحظة أمانة: ١٤٢ حديثًا حكم المصدر بصحتها لكن نصّها غير موجود في البيانات الرقمية (٥٤ الترمذي، ٧٣ النسائي، ٢ ابن ماجه، ١٣ الموطأ)، فلم نعرضها بدلًا من عرض نص غير مؤكد.</p>
+      <p class="note">الصحيحان كاملان بكل أحاديثهما. والسنن والموطأ مقتصرة على ما حكم المصدر بصحته (صحيح، صحيح الإسناد، حسن صحيح، متفق عليه)، وكل حديث يظهر بحكمه.</p>
     </div>`);
 }
 

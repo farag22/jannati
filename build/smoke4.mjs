@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required','--hide-scrollbars']});
+const p=await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[]; p.on('pageerror',e=>errs.push(e.message.slice(0,150)));
+p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,150));});
+await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,1800));
+await p.evaluate(()=>{location.hash='#/prayer'});
+await new Promise(r=>setTimeout(r,1200));
+await p.evaluate(()=>{location.hash='#/cities'});
+await p.waitForSelector('#cityList [data-city]');
+await p.type('#cityQuery','القاهرة');
+await new Promise(r=>setTimeout(r,600));
+await p.click('#cityList [data-city]');
+await new Promise(r=>setTimeout(r,2000));
+await p.click('#testAdhan');
+await new Promise(r=>setTimeout(r,4000));
+const st = await p.evaluate(()=>{
+  const a=window.__adhanAudio;
+  return {exists: !!a, src: a?(a.currentSrc||a.src).slice(0,70):'none', time: a?Number(a.currentTime.toFixed(1)):null, paused: a?a.paused:null, dur: a?Math.round(a.duration||0):null};
+});
+console.log('adhan playback:', JSON.stringify(st));
+console.log('errors:', errs.length?errs.join(' | '):'none');
+await b.close();

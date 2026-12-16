@@ -1,6 +1,8 @@
 import { store } from './store.js';
 import { player } from './player.js';
 import * as views from './views.js';
+import * as views2 from './views2.js';
+import * as notify from './notify.js';
 import { esc, fmtTime, setActiveTab, scrollTop, toast, isOnline } from './ui.js';
 import { initSheet, openReciterSheet } from './sheet.js';
 
@@ -16,6 +18,7 @@ function hashQuery(key) {
 }
 
 async function route() {
+  views2.stopPrayerTimers();
   const p = parts();
   const [a, b, c] = p;
   try {
@@ -23,6 +26,9 @@ async function route() {
     else if (a === 'quran') { setActiveTab('quran'); views.renderQuran(); }
     else if (a === 'surah') { setActiveTab('quran'); await views.renderSurah(Number(b) || 1); }
     else if (a === 'search') { setActiveTab('quran'); await views.renderSearch(hashQuery('q')); }
+    else if (a === 'prayer') { setActiveTab('home'); await views2.renderPrayer(); }
+    else if (a === 'cities') { setActiveTab('home'); await views2.renderCities(hashQuery('q')); }
+    else if (a === 'istighfar') { setActiveTab('adhkar'); views2.renderIstighfar(); }
     else if (a === 'hadith') {
       setActiveTab('hadith');
       if (!b) views.renderHadithBooks();
@@ -226,6 +232,8 @@ async function boot() {
   window.addEventListener('hashchange', route);
   await route();
 
+  try { notify.start(); } catch (e) { /* optional */ }
+
   if ('serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.register('/sw.js');
@@ -234,7 +242,7 @@ async function boot() {
   }
 }
 
-window.__jannati = { player, store, views };
+window.__jannati = { player, store, views, views2, notify };
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();

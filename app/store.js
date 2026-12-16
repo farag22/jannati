@@ -4,6 +4,8 @@ const K = {
   marks: 'jannati.marks.v1',
   dhikr: 'jannati.dhikr.v1',
   dl: 'jannati.downloads.v1',
+  notify: 'jannati.notify.v1',
+  istighfar: 'jannati.istighfar.v1',
 };
 const DEFAULTS = { reciterId: '51-53', fontScale: 1 };
 
@@ -31,6 +33,26 @@ export const store = {
   isAyahMarked(ref) { return this.getMarks().ayahs.includes(ref); },
   getDhikr() { return read(K.dhikr, {}); },
   setDhikr(v) { write(K.dhikr, v); },
+  getNotifyState() { return read(K.notify, { date: '', fired: [], wird: false }); },
+  setNotifyState(v) { write(K.notify, v); },
+  getIstighfar() {
+    const d = read(K.istighfar, { day: '', today: 0, total: 0 });
+    const today = new Date().toISOString().slice(0, 10);
+    if (d.day !== today) { d.day = today; d.today = 0; write(K.istighfar, d); }
+    return d;
+  },
+  bumpIstighfar() {
+    const d = this.getIstighfar();
+    d.today += 1; d.total += 1;
+    write(K.istighfar, d);
+    return d;
+  },
+  resetIstighfarToday() {
+    const d = this.getIstighfar();
+    d.today = 0;
+    write(K.istighfar, d);
+    return d;
+  },
   getDownloads() { return read(K.dl, []); },
   addDownload(entry) {
     const list = this.getDownloads().filter((d) => d.url !== entry.url);

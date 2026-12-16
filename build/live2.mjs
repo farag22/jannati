@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio','--hide-scrollbars']});
+const p=await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[]; p.on('pageerror',e=>errs.push(e.message.slice(0,120)));
+await p.goto('https://jannati-f7fw.vercel.app/#/surah/1',{waitUntil:'networkidle2',timeout:60000});
+await p.waitForSelector('.ayah-card',{timeout:30000});
+await new Promise(r=>setTimeout(r,900));
+await p.click('[data-taf="1:1"]');
+await new Promise(r=>setTimeout(r,2500));
+console.log('live tafsir:', (await p.$eval('.ayah-card .tafsir-text',n=>n.textContent)).slice(0,50));
+await p.evaluate(()=>{location.hash='#/search?q=الصبر'});
+await new Promise(r=>setTimeout(r,4000));
+console.log('live search hits:', await p.$$eval('#searchResults .row',n=>n.length));
+console.log('errors:', errs.length?errs.join('|'):'none');
+await b.close();
