@@ -18,6 +18,7 @@ export function syncNative() {
     adhanEnabled: !!(s.adhan && s.adhan.enabled),
     wird: (s.notify && s.notify.wird) || '',
     method: loc.method || 'mwl',
+    lang: (s.lang === 'es' ? 'es' : 'ar'),
     voice: (s.adhan && s.adhan.voice) || '',
     fajrVoice: (s.adhan && s.adhan.fajr) || '',
     voices: VOICE_ORDER.map((k) => (s.adhan && s.adhan.voices && s.adhan.voices[k]) || (s.adhan && s.adhan.voice) || ''),

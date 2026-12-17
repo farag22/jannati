@@ -67,6 +67,14 @@ public class MainActivity extends Activity {
 
         Alarms.schedule(this);
         requestNotificationPermission();
+        requestLocationPermission();
+    }
+
+    private void requestLocationPermission() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 12);
+        }
     }
 
     private void requestNotificationPermission() {
@@ -95,6 +103,7 @@ public class MainActivity extends Activity {
         public void requestPermissions() {
             runOnUiThread(() -> {
                 requestNotificationPermission();
+                requestLocationPermission();
                 if (Build.VERSION.SDK_INT >= 31) {
                     try {
                         Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()));

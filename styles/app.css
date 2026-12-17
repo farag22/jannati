@@ -505,7 +505,7 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
 .ph-count{text-align:center;font-size:30px;font-weight:700;color:var(--gold-2);letter-spacing:1px;
   font-variant-numeric:tabular-nums;margin-top:2px}
 .ph-times{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-.pt-row{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:12px;
+.pt-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;
   border:1px solid var(--line-soft);background:rgba(255,255,255,.03);font-size:12.5px}
 .pt-row b{color:var(--gold-2);font-weight:600;font-variant-numeric:tabular-nums}
 .pt-row.past{opacity:.5}
@@ -566,3 +566,9 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
 .mini-test:active{transform:scale(.94)}
 .mini-test.on{background:rgba(217,180,108,.18);border-color:rgba(217,180,108,.5);
   box-shadow:0 0 0 1px rgba(217,180,108,.25),0 6px 18px -10px rgba(217,180,108,.6)}
+
+/* ---------- LTR / español ---------- */
+.pt-row b{white-space:nowrap}
+html[dir="ltr"] .pt-row{font-size:11.5px;padding:9px 10px}
+html[dir="ltr"] .pt-row span{flex:1 1 auto;min-width:0}
+html[dir="ltr"] .tab span{font-size:9.5px}

@@ -25,6 +25,7 @@ public final class Prefs {
                 e.putString("city", loc.optString("city", ""));
             }
             e.putString("method", o.optString("method", "mwl"));
+            e.putString("lang", o.optString("lang", "ar"));
             JSONArray voices = o.optJSONArray("voices");
             if (voices != null) e.putString("voices", voices.toString());
             e.putString("fajrVoice", o.optString("fajrVoice", "fajr-afasy"));
@@ -39,6 +40,7 @@ public final class Prefs {
     public static String tz(Context c) { return p(c).getString("tz", "Africa/Cairo"); }
     public static String city(Context c) { return p(c).getString("city", ""); }
     public static String method(Context c) { return p(c).getString("method", "mwl"); }
+    public static boolean isSpanish(Context c) { return "es".equals(p(c).getString("lang", "ar")); }
     public static String fajrVoice(Context c) { return p(c).getString("fajrVoice", "fajr-afasy"); }
 
     public static void noteFired(Context c, int prayer, boolean test, String stage, String detail) {

@@ -5,6 +5,8 @@ import { esc, fmtBytes, fmtNum, haptic, isOnline, normalizeArabic, skeletonRows,
 import { shareAyah } from './share.js';
 import { openReciterSheet } from './sheet.js';
 import { prayerTimes, upcomingPrayer, formatInTz } from './prayer.js';
+import { lang, setLang } from './i18n.js';
+import { syncNative } from './native.js';
 
 const view = () => document.getElementById('view');
 const mount = (html) => { const v = view(); v.innerHTML = html; return v; };
@@ -66,7 +68,7 @@ export async function renderHome() {
       <a class="row home-prayer" href="#/prayer">
         <span class="row-num"><svg style="width:18px;height:18px"><use href="#i-moon"/></svg></span>
         <span class="row-main"><strong>${np ? (np.tomorrow ? 'فجر الغد' : 'الصلاة القادمة: ' + np.label) : 'مواقيت الصلاة'}</strong>
-          <small>${esc(pr.city || 'موقعي')}${np ? ' • ' + esc(formatInTz(np.at, pr.tz)) : ''}</small></span>
+          <small><bdi>${esc((lang === 'es' && pr.cityLatin) ? pr.cityLatin : (pr.city || 'موقعي'))}</bdi>${np ? ' • ' + esc(formatInTz(np.at, pr.tz)) : ''}</small></span>
         <span class="row-side"><span class="pill">الأذان</span></span>
       </a>`;
   } else {
@@ -678,6 +680,12 @@ export async function renderSettings() {
         <div><h2>الإعدادات</h2><p>جنتي — قرآن وأحاديث وأذكار</p></div>
       </div>
 
+      <div class="sec-head"><h2>اللغة</h2><span class="hint">العربية / Español</span></div>
+      <div class="filters" id="langRow">
+        <button class="fchip ${lang === 'ar' ? 'on' : ''}" data-lang="ar">العربية</button>
+        <button class="fchip ${lang === 'es' ? 'on' : ''}" data-lang="es">Español</button>
+      </div>
+
       <div class="sec-head"><h2>القارئ</h2></div>
       <button class="row" id="reciterRow">
         <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-mic"/></svg></span>
@@ -759,6 +767,14 @@ export async function renderSettings() {
     } else {
       installNote.textContent = 'من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية» — التطبيق يثبّت نفسه من هناك.';
     }
+  });
+  document.getElementById('langRow').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-lang]');
+    if (!chip || chip.dataset.lang === lang) return;
+    setLang(chip.dataset.lang);
+    syncNative();
+    toast(chip.dataset.lang === 'es' ? 'Idioma cambiado a español' : 'تم تغيير اللغة إلى العربية', 1600);
+    if (window.__jannati && window.__jannati.rerender) window.__jannati.rerender();
   });
   document.getElementById('fontRow').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-fs]');

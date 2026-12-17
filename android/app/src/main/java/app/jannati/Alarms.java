@@ -130,6 +130,21 @@ public final class Alarms {
         return PendingIntent.getBroadcast(ctx, req, i, flags);
     }
 
+    public static String prayerNameEs(int idx) {
+        switch (idx) {
+            case 0: return "Fajr";
+            case 2: return "Dhuhr";
+            case 3: return "Asr";
+            case 4: return "Maghrib";
+            case 5: return "Isha";
+            default: return "la oración";
+        }
+    }
+
+    public static String prayerName(Context c, int idx) {
+        return Prefs.isSpanish(c) ? prayerNameEs(idx) : prayerName(idx);
+    }
+
     public static String prayerName(int idx) {
         switch (idx) {
             case 0: return "الفجر";

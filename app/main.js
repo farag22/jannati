@@ -6,6 +6,7 @@ import * as notify from './notify.js';
 import { syncNative } from './native.js';
 import { esc, fmtTime, setActiveTab, scrollTop, toast, isOnline } from './ui.js';
 import { initSheet, openReciterSheet } from './sheet.js';
+import { initI18n, observeDom, translateTree, isEs } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -47,6 +48,7 @@ async function route() {
   }
   syncPlayerBar();
   attachTilt();
+  if (isEs()) translateTree(document.body);
 }
 
 /* ---------- player bar ---------- */
@@ -223,6 +225,8 @@ async function boot() {
   window.addEventListener('online', () => { syncNet(); toast('عاد الاتصال', 1600); });
   window.addEventListener('offline', () => { syncNet(); toast('أنت الآن بدون إنترنت — السور المحفوظة تعمل', 2600); });
 
+  initI18n();
+  observeDom();
   initSheet();
   $('settingsBtn').addEventListener('click', () => { location.hash = '#/settings'; });
   bindPlayer();
@@ -235,6 +239,7 @@ async function boot() {
   setInterval(syncNative, 10000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNative(); });
   await route();
+  try { views2.initAutoLocation(); } catch (e) { /* ignore */ }
 
   try { notify.start(); } catch (e) { /* optional */ }
 
@@ -246,7 +251,7 @@ async function boot() {
   }
 }
 
-window.__jannati = { player, store, views, views2, notify };
+window.__jannati = { player, store, views, views2, notify, rerender: route };
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();

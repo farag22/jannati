@@ -42,8 +42,9 @@ public class AdhanService extends Service implements MediaPlayer.OnCompletionLis
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("إشعار دخول وقت الصلاة");
+        boolean esCh = Prefs.isSpanish(this);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, esCh ? "Horarios de oración" : "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription(Prefs.isSpanish(this) ? "Aviso al entrar la oración" : "إشعار دخول وقت الصلاة");
         ch.enableVibration(true);
         ch.setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
@@ -58,7 +59,11 @@ public class AdhanService extends Service implements MediaPlayer.OnCompletionLis
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
-        b.setContentTitle(isTest ? "تجربة الأذان" : ("حان وقت صلاة " + Alarms.prayerName(prayer)))
+        boolean es = Prefs.isSpanish(this);
+        String title = isTest
+                ? (es ? "Prueba del adhan" : "تجربة الأذان")
+                : (es ? ("Es la hora de " + Alarms.prayerNameEs(prayer)) : ("حان وقت صلاة " + Alarms.prayerName(prayer)));
+        b.setContentTitle(title)
                 .setContentText(Prefs.city(this))
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentIntent(pi)

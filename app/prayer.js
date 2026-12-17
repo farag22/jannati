@@ -103,7 +103,8 @@ export const PRAYER_KEYS = [
 export function formatInTz(date, tz) {
   if (!date) return '—';
   try {
-    return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: tz }).format(date);
+    const loc = (typeof document !== 'undefined' && document.documentElement.lang === 'es') ? 'es-ES' : 'ar-EG';
+    return new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: tz }).format(date);
   } catch (e) {
     return date.toTimeString().slice(0, 5);
   }
@@ -111,7 +112,9 @@ export function formatInTz(date, tz) {
 
 export function hijriDate(date = new Date()) {
   try {
-    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+    const loc = (typeof document !== 'undefined' && document.documentElement.lang === 'es')
+      ? 'es-ES-u-ca-islamic-umalqura' : 'ar-SA-u-ca-islamic-umalqura';
+    return new Intl.DateTimeFormat(loc, {
       day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
     }).format(date);
   } catch (e) { return ''; }

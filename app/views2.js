@@ -3,6 +3,7 @@ import * as data from './data.js';
 import { esc, fmtNum, fmtBytes, toast, haptic, isOnline } from './ui.js';
 import { prayerTimes, upcomingPrayer, formatInTz, hijriDate, qiblaBearing, countdown, METHODS, PRAYER_KEYS } from './prayer.js';
 import * as notify from './notify.js';
+import { isEs } from './i18n.js';
 import { isNative, nativeTestAdhan, nativeStopAdhan, nativeDownloadAdhan, nativePermissions, syncNative, nativeDiagnostics, nativeTestAlarmIn, nativeOpenAlarmSettings, nativeOpenNotifSettings, nativeRequestBattery } from './native.js';
 
 const view = () => document.getElementById('view');
@@ -60,7 +61,7 @@ export async function renderPrayer() {
   mount(`
     <div class="page">
       <div class="page-head"><a class="back" href="#/"><svg><use href="#i-back"/></svg></a>
-        <div><h2>مواقيت الصلاة</h2><p>${esc(loc.city || 'موقعي')}${loc.countryAr ? ' • ' + esc(loc.countryAr) : ''}</p></div>
+        <div><h2>مواقيت الصلاة</h2><p><bdi>${esc((isEs() && loc.cityLatin) ? loc.cityLatin : (loc.city || 'موقعي'))}</bdi>${loc.countryAr ? ' • ' + esc(loc.countryAr) : ''}</p></div>
         <a class="btn ghost" href="#/cities" style="margin-inline-start:auto;padding:8px 12px;font-size:12px">تغيير</a>
       </div>
 
@@ -325,7 +326,7 @@ async function useMyLocation() {
     const lat = pos.coords.latitude;
     const lon = pos.coords.longitude;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    store.setSettings({ prayer: { city: 'موقعي', country: '', countryAr: '', lat, lon, tz, method: defaultMethod('') } });
+    store.setSettings({ prayer: { city: 'موقعي', cityLatin: 'Mi ubicación', country: '', countryAr: '', lat, lon, tz, method: defaultMethod('') } });
     renderPrayer();
   }, () => toast('تعذر تحديد الموقع — اختر المدينة يدويًا'), { timeout: 12000, maximumAge: 600000 });
 }
@@ -342,6 +343,14 @@ export async function renderCities(q = '') {
         <div><h2>اختر المدينة</h2><p>${fmtNum(cities.length)} مدينة — البحث يعمل بدون إنترنت</p></div></div>
       <div class="search-field"><svg><use href="#i-search"/></svg>
         <input id="cityQuery" type="search" placeholder="ابحث باسم المدينة أو الدولة" autocomplete="off" value="${esc(q)}"></div>
+      <div class="card pad" style="margin-top:12px">
+        <p class="note" style="margin:0 0 8px">أو أدخل الإحداثيات مباشرة — التوقيت الزمني يُؤخذ من الجهاز.</p>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="manLat" type="number" step="any" inputmode="decimal" placeholder="خط العرض" style="flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line-soft);color:var(--text);border-radius:10px;padding:8px 10px;font-size:12px">
+          <input id="manLon" type="number" step="any" inputmode="decimal" placeholder="خط الطول" style="flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line-soft);color:var(--text);border-radius:10px;padding:8px 10px;font-size:12px">
+          <button class="btn gold" id="manGo" style="padding:9px 14px;font-size:12px">استخدام</button>
+        </div>
+      </div>
       <div id="cityList" class="list" style="margin-top:12px"></div>
     </div>`);
 
@@ -349,20 +358,32 @@ export async function renderCities(q = '') {
   const input = document.getElementById('cityQuery');
   const draw = (query) => {
     const qq = query.trim();
-    const list = cities.filter((c) => !qq || c[0].includes(qq) || c[2].includes(qq) || String(c[1]).toLowerCase().includes(qq.toLowerCase()));
+    const ql = qq.toLowerCase();
+    const list = cities.filter((c) => !qq || c[0].includes(qq) || c[2].includes(qq) || (c[6] && c[6].toLowerCase().includes(ql)) || String(c[1]).toLowerCase().includes(ql));
     box.innerHTML = list.slice(0, 200).map((c) => `
-      <button class="row" data-lat="${c[3]}" data-lon="${c[4]}" data-tz="${esc(c[5])}" data-city="${esc(c[0])}" data-cc="${esc(c[1])}" data-ca="${esc(c[2])}">
-        <span class="row-main"><strong>${esc(c[0])}</strong><small>${esc(c[2])}</small></span>
+      <button class="row" data-lat="${c[3]}" data-lon="${c[4]}" data-tz="${esc(c[5])}" data-city="${esc(c[0])}" data-city-latin="${esc(c[6] || '')}" data-cc="${esc(c[1])}" data-ca="${esc(c[2])}">
+        <span class="row-main"><strong>${esc(isEs() && c[6] ? c[6] : c[0])}</strong><small>${esc(c[2])}</small></span>
       </button>`).join('') || '<div class="empty">لا مدينة بهذا الاسم</div>';
     if (list.length > 200) box.insertAdjacentHTML('beforeend', `<p class="note">تظهر أول ٢٠٠ مدينة — اكتب حروفًا أكثر.</p>`);
   };
   draw(q);
   input.addEventListener('input', () => draw(input.value));
+  document.getElementById('manGo').addEventListener('click', () => {
+    const lat = Number(document.getElementById('manLat').value);
+    const lon = Number(document.getElementById('manLon').value);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      toast('أدخل إحداثيات صحيحة'); return;
+    }
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    store.setSettings({ prayer: { city: 'موقعي', cityLatin: 'Mi ubicación', country: '', countryAr: '', lat, lon, tz, method: defaultMethod('') } });
+    syncNative();
+    location.hash = '#/prayer';
+  });
   box.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-city]');
     if (!btn) return;
     store.setSettings({ prayer: {
-      city: btn.dataset.city, country: btn.dataset.cc, countryAr: btn.dataset.ca,
+      city: btn.dataset.city, cityLatin: btn.dataset.cityLatin || '', country: btn.dataset.cc, countryAr: btn.dataset.ca,
       lat: Number(btn.dataset.lat), lon: Number(btn.dataset.lon), tz: btn.dataset.tz,
       method: defaultMethod(btn.dataset.cc),
     } });
@@ -422,4 +443,49 @@ export function renderIstighfar() {
     });
   };
   draw();
+}
+
+/* ---------- الموقع تلقائيًا من الجهاز ---------- */
+function haversineKm(a, b, c, d) {
+  const R = 6371;
+  const dLat = (c - a) * Math.PI / 180;
+  const dLon = (d - b) * Math.PI / 180;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+let watchId = null;
+
+function applyPosition(pos, { silent } = {}) {
+  const lat = pos.coords.latitude;
+  const lon = pos.coords.longitude;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const before = store.getSettings().prayer;
+  store.setSettings({ prayer: { city: 'موقعي', cityLatin: 'Mi ubicación', country: '', countryAr: '', lat, lon, tz, method: (before && before.method) || defaultMethod('') } });
+  syncNative();
+  if (!silent) toast('تم تحديد موقعك وحساب المواقيت', 1800);
+  const h = location.hash.replace(/^#\/?/, '').split('?')[0];
+  if (h === 'prayer' || h === '') { if (window.__jannati && window.__jannati.rerender) window.__jannati.rerender(); }
+}
+
+export function initAutoLocation() {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+  const current = store.getSettings().prayer;
+  if (!current || typeof current.lat !== 'number') {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => applyPosition(pos, { silent: true }),
+      () => { /* المستخدم رفض — تفضل شاشة اختيار المدينة */ },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 },
+    );
+  }
+  if (watchId === null) {
+    try {
+      watchId = navigator.geolocation.watchPosition((pos) => {
+        const p = store.getSettings().prayer;
+        if (!p || typeof p.lat !== 'number') { applyPosition(pos, { silent: true }); return; }
+        const km = haversineKm(p.lat, p.lon, pos.coords.latitude, pos.coords.longitude);
+        if (km > 20) applyPosition(pos, { silent: true });   // سفر: نعيد الحساب والمنبهات
+      }, () => {}, { enableHighAccuracy: false, maximumAge: 900000, timeout: 60000 });
+    } catch (e) { /* ignore */ }
+  }
 }

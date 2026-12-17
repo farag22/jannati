@@ -37,15 +37,18 @@ public class AlarmReceiver extends BroadcastReceiver {
             if (nm == null) return;
             String ch = "prayer";
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel c = new NotificationChannel(ch, "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH);
+                boolean es = Prefs.isSpanish(ctx);
+                NotificationChannel c = new NotificationChannel(ch, es ? "Horarios de oración" : "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH);
                 nm.createNotificationChannel(c);
             }
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = PendingIntent.getActivity(ctx, 0, new Intent(ctx, MainActivity.class), flags);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, ch) : new Notification.Builder(ctx);
-            b.setContentTitle(test ? "تجربة الأذان" : ("حان وقت صلاة " + Alarms.prayerName(prayer)))
-                    .setContentText("افتح جنتي لتشغيل الأذان")
+            boolean esT = Prefs.isSpanish(ctx);
+            b.setContentTitle(test ? (esT ? "Prueba del adhan" : "تجربة الأذان")
+                            : (esT ? ("Es la hora de " + Alarms.prayerNameEs(prayer)) : ("حان وقت صلاة " + Alarms.prayerName(prayer))))
+                    .setContentText(esT ? "Abre Jannati para escuchar el adhan" : "افتح جنتي لتشغيل الأذان")
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setContentIntent(pi)
                     .setAutoCancel(true);

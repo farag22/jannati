@@ -18,7 +18,8 @@ export function fmtBytes(b) {
   return `${(mb / 1024).toFixed(2)} ج.ب`;
 }
 
-export const fmtNum = (n) => Number(n || 0).toLocaleString('ar-EG');
+const currentLocale = () => (typeof document !== 'undefined' && document.documentElement.lang === 'es' ? 'es-ES' : 'ar-EG');
+export const fmtNum = (n) => Number(n || 0).toLocaleString(currentLocale());
 
 let toastTimer = null;
 export function toast(msg, ms = 2400) {
