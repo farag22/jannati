@@ -550,8 +550,8 @@ export function applyLangToDocument() {
 export function detectLang() {
   const saved = store.getSettings().lang;
   if (saved === 'ar' || saved === 'es') return saved;
-  const nav = (navigator.language || navigator.userLanguage || '').toLowerCase();
-  return nav.startsWith('es') ? 'es' : 'ar';
+  // أول تشغيل: إسباني افتراضيًا (التطبيق مُهدى لصديقة في إسبانيا)، والزرار بيرجّع العربي.
+  return 'es';
 }
 
 export function setLang(next) {
