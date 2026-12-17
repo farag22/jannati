@@ -381,8 +381,19 @@ const RULES = [
 const NAMES = Object.create(null);   // أسماء السور والكتب والمؤذنين والدول
 const SUBS = [];                      // بدائل داخل نصوص مركّبة
 
+const RECITER_LATIN = {
+  'عبدالباسط عبدالصمد': 'Abdul Basit Abdus Samad', 'عبد الباسط عبد الصمد': 'Abdul Basit Abdus Samad',
+  'محمد صديق المنشاوي': 'Muhammad Siddiq al-Minshawi', 'محمد صديق المنشاوى': 'Muhammad Siddiq al-Minshawi',
+  'مشاري راشد العفاسي': 'Mishary Rashid Alafasy', 'مشاري العفاسي': 'Mishary Rashid Alafasy',
+  'محمود خليل الحصري': 'Mahmud Khalil al-Husary', 'عبد الرحمن السديس': 'Abdul Rahman al-Sudais',
+  'سعد الغامدي': 'Saad al-Ghamdi', 'ماهر المعيقلي': 'Maher al-Muaiqly', 'ياسر الدوسري': 'Yasser al-Dosari',
+  'أحمد بن علي العجمي': 'Ahmad al-Ajmi', 'إبراهيم الأخضر': 'Ibrahim al-Akhdar', 'محمد أيوب': 'Muhammad Ayyub',
+  'علي الحذيفي': 'Ali al-Hudhaify', 'عبدالله بصفر': 'Abdullah Basfar', 'أبو بكر الشاطري': 'Abu Bakr al-Shatri',
+};
+
 export async function loadNames() {
   const put = (ar, es) => { if (ar && es && !NAMES[ar]) NAMES[ar] = es; };
+  Object.entries(RECITER_LATIN).forEach(([ar, es]) => put(ar, es));
   try {
     const idx = await (await fetch('/data/quran/index.json')).json();
     idx.forEach((s) => put(s.name, s.en || ('Sura ' + s.n)));
