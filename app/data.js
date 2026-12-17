@@ -26,3 +26,31 @@ export const getSearchIndex = () => loadJSON('/data/search.json');
 export const getCities = () => loadJSON('/data/cities.json');
 
 export const surahAudioUrl = (reciter, surah) => `${reciter.server}${pad3(surah)}.mp3`;
+
+/* ---------- الترجمة الإسبانية (Noor International Center عبر quran.com) ---------- */
+const esCache = new Map();
+export async function getSpanish(n) {
+  if (esCache.has(n)) return esCache.get(n);
+  const res = await fetch(`https://api.quran.com/api/v4/quran/translations/199?chapter_number=${n}`);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  const arr = (j.translations || []).map((t) => String(t.text)
+    .replace(/<sup[^>]*>[\s\S]*?<\/sup>/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim());
+  esCache.set(n, arr);
+  return arr;
+}
+
+/* ---------- صوت آية بآية للتعلّم (عبدالباسط مرتل عبر quran.com) ---------- */
+const ayahAudioCache = new Map();
+export async function getAyahAudio(n) {
+  if (ayahAudioCache.has(n)) return ayahAudioCache.get(n);
+  const res = await fetch(`https://api.quran.com/api/v4/recitations/2/by_chapter/${n}`);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  const list = (j.audio_files || []).map((a) => 'https://verses.quran.com/' + a.url);
+  ayahAudioCache.set(n, list);
+  return list;
+}

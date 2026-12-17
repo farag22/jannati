@@ -341,10 +341,12 @@ export async function renderSurah(n) {
         </div>
         <div class="reader-extras">
           <button class="fchip" id="repeatBtn">تكرار السورة</button>
+          <button class="fchip" id="learnMode">وضع التعلّم</button>
           <button class="fchip" id="sleepBtn">مؤقت النوم</button>
           <span class="fchip sleep-state" id="sleepState" hidden></span>
         </div>
       </div>
+      <p class="note" id="esSourceNote" hidden style="margin:0 0 10px">Traducción al español: Noor International Center — vía quran.com.</p>
       <div id="ayahs" class="stagger">
         ${surah.ayahs.map((a) => ayahCard(n, a)).join('')}
       </div>
@@ -367,6 +369,41 @@ export async function renderSurah(n) {
       toast('تم حفظ السورة');
     } catch (err) { toast('تعذر التحميل — حاول مرة أخرى'); }
   });
+
+  // وضع التعلّم: صوت آية بآية مع تظليل الآية الحالية
+  let learnAudio = null;
+  let learnList = null;
+  let learnTimer = null;
+  const stopLearn = () => {
+    if (learnAudio) { try { learnAudio.pause(); } catch (e) { /* ignore */ } learnAudio = null; }
+    if (learnTimer) { clearTimeout(learnTimer); learnTimer = null; }
+    document.querySelectorAll('.ayah-card.playing').forEach((c) => c.classList.remove('playing'));
+    const b = document.getElementById('learnMode');
+    if (b) b.classList.remove('on');
+  };
+  window.__jannatiStopLearn = stopLearn;
+  const playAyahAt = (i) => {
+    if (!learnList || i >= learnList.length) { stopLearn(); return; }
+    document.querySelectorAll('.ayah-card.playing').forEach((c) => c.classList.remove('playing'));
+    const card = document.querySelectorAll('.ayah-card')[i];
+    if (card) { card.classList.add('playing'); card.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    learnAudio = new Audio(learnList[i]);
+    learnAudio.onended = () => { learnTimer = setTimeout(() => playAyahAt(i + 1), 350); };
+    learnAudio.onerror = () => stopLearn();
+    learnAudio.play().catch(() => stopLearn());
+  };
+  const learnBtn = document.getElementById('learnMode');
+  if (learnBtn) learnBtn.addEventListener('click', async () => {
+    if (learnAudio) { stopLearn(); toast('تم الإيقاف', 1200); return; }
+    if (!learnList) {
+      toast('جارٍ تجهيز صوت الآيات…', 1500);
+      try { learnList = await data.getAyahAudio(n); } catch (e) { toast('تعذر تحميل صوت الآيات — تحقق من الاتصال'); return; }
+    }
+    learnBtn.classList.add('on');
+    playAyahAt(0);
+  });
+
+  if (lang === 'es') fillSpanish(n);
 
   document.getElementById('ayahs').addEventListener('click', async (e) => {
     const markBtn = e.target.closest('[data-mark]');
@@ -430,6 +467,23 @@ export async function renderSurah(n) {
     else { sleepState.hidden = true; sleepState.textContent = ''; }
     toast(next ? `سيتوقف التشغيل بعد ${next} دقيقة` : 'تم إلغاء مؤقت النوم', 1500);
   });
+}
+
+async function fillSpanish(n) {
+  const note = document.getElementById('esSourceNote');
+  let rows;
+  try { rows = await data.getSpanish(n); } catch (e) { return; }
+  const cards = document.querySelectorAll('.ayah-card');
+  cards.forEach((card, i) => {
+    const txt = rows[i];
+    if (!txt) return;
+    const div = document.createElement('div');
+    div.className = 'ayah-es';
+    div.textContent = txt;
+    const t = card.querySelector('.ayah-text');
+    if (t) t.insertAdjacentElement('afterend', div);
+  });
+  if (note) note.hidden = false;
 }
 
 function ayahCard(surahNo, a) {
@@ -524,6 +578,7 @@ export async function renderHadithChapter(bookId, sec) {
         <a class="back" href="#/hadith/${bookId}"><svg><use href="#i-back"/></svg></a>
         <div><h2>${esc(book ? book.title : '')}</h2><p>${esc(chapter ? chapter.name : '')}</p></div>
       </div>
+      <p class="note" id="esNoTr" hidden>لا تتوفر ترجمة إسبانية معتمدة لهذا النص.</p>
       <div id="hadithList">${skeletonRows(5)}</div>
     </div>`);
   let list;
@@ -586,6 +641,7 @@ export function renderAdhkarCat(id) {
         <a class="back" href="#/adhkar"><svg><use href="#i-back"/></svg></a>
         <div><h2>${esc(cat.name)}</h2><p>${fmtNum(cat.items.length)} ذكر</p></div>
       </div>
+      <p class="note" id="esNoTr" hidden>لا تتوفر ترجمة إسبانية معتمدة لهذا النص.</p>
       <div id="dhikrList">
         ${cat.items.map((it, i) => {
           const done = (counts[i] || 0) >= it.c;

@@ -49,6 +49,7 @@ async function route() {
   syncPlayerBar();
   attachTilt();
   if (isEs()) translateTree(document.body);
+  document.querySelectorAll('#esNoTr').forEach((n) => { n.hidden = !isEs(); });
 }
 
 /* ---------- player bar ---------- */

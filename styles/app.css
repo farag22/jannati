@@ -572,3 +572,10 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
 html[dir="ltr"] .pt-row{font-size:11.5px;padding:9px 10px}
 html[dir="ltr"] .pt-row span{flex:1 1 auto;min-width:0}
 html[dir="ltr"] .tab span{font-size:9.5px}
+
+/* ---------- الترجمة الإسبانية + وضع التعلّم ---------- */
+.ayah-es{direction:ltr;text-align:left;font-size:13px;line-height:1.75;color:var(--muted);
+  margin-top:8px;padding-top:8px;border-top:1px dashed rgba(217,180,108,.18)}
+.ayah-card.playing{outline:1px solid rgba(217,180,108,.45);box-shadow:0 0 0 1px rgba(217,180,108,.18),0 10px 30px -18px rgba(217,180,108,.6);
+  background:linear-gradient(180deg,rgba(30,64,52,.55),rgba(14,36,30,.45))}
+.fchip.on{background:rgba(217,180,108,.16);border-color:rgba(217,180,108,.45);color:var(--gold-2)}
