@@ -3,7 +3,7 @@ import * as data from './data.js';
 import { esc, fmtNum, fmtBytes, toast, haptic, isOnline } from './ui.js';
 import { prayerTimes, upcomingPrayer, formatInTz, hijriDate, qiblaBearing, countdown, METHODS, PRAYER_KEYS } from './prayer.js';
 import * as notify from './notify.js';
-import { isEs } from './i18n.js';
+import { isEs, cityLabel, COUNTRY } from './i18n.js';
 import { isNative, nativeTestAdhan, nativeStopAdhan, nativeDownloadAdhan, nativePermissions, syncNative, nativeDiagnostics, nativeTestAlarmIn, nativeOpenAlarmSettings, nativeOpenNotifSettings, nativeRequestBattery } from './native.js';
 
 const view = () => document.getElementById('view');
@@ -61,7 +61,7 @@ export async function renderPrayer() {
   mount(`
     <div class="page">
       <div class="page-head"><a class="back" href="#/"><svg><use href="#i-back"/></svg></a>
-        <div><h2>مواقيت الصلاة</h2><p><bdi>${esc((isEs() && loc.cityLatin) ? loc.cityLatin : (loc.city || 'موقعي'))}</bdi>${loc.countryAr ? ' • ' + esc(loc.countryAr) : ''}</p></div>
+        <div><h2>مواقيت الصلاة</h2><p><bdi>${esc(isEs() ? cityLabel(loc) : (loc.city || 'موقعي'))}</bdi>${(isEs() && loc.country && COUNTRY[loc.country]) ? ' • ' + esc(COUNTRY[loc.country]) : (loc.countryAr ? ' • ' + esc(loc.countryAr) : '')}</p></div>
         <a class="btn ghost" href="#/cities" style="margin-inline-start:auto;padding:8px 12px;font-size:12px">تغيير</a>
       </div>
 

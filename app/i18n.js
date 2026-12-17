@@ -417,6 +417,33 @@ export async function loadNames() {
 
 export const COUNTRY = Object.create(null);
 
+// أسماء لاتينية للمدن الشائعة (المصدر بيخزّن الاسم العربي فقط)
+const CITY_LATIN = {
+  'القاهرة': 'El Cairo', 'الإسكندرية': 'Alejandría', 'الجيزة': 'Giza', 'مكة': 'La Meca', 'مكة المكرمة': 'La Meca',
+  'المدينة': 'Medina', 'المدينة المنورة': 'Medina', 'الرياض': 'Riad', 'جدة': 'Yeda', 'الدمام': 'Dammam',
+  'دبي': 'Dubái', 'أبوظبي': 'Abu Dabi', 'الشارقة': 'Sharjah', 'الدوحة': 'Doha', 'الكويت': 'Kuwait',
+  'المنامة': 'Manama', 'مسقط': 'Mascate', 'صنعاء': 'Saná', 'عدن': 'Adén', 'عمّان': 'Amán', 'عمان': 'Amán',
+  'بيروت': 'Beirut', 'دمشق': 'Damasco', 'حلب': 'Alepo', 'بغداد': 'Bagdad', 'البصرة': 'Basora',
+  'القدس': 'Jerusalén', 'غزة': 'Gaza', 'رام الله': 'Ramala', 'نابلس': 'Nablus',
+  'الخرطوم': 'Jartum', 'طرابلس': 'Trípoli', 'تونس': 'Túnez', 'الجزائر': 'Argel', 'وهران': 'Orán',
+  'الرباط': 'Rabat', 'الدار البيضاء': 'Casablanca', 'مراكش': 'Marrakech', 'فاس': 'Fez', 'طنجة': 'Tánger',
+  'نواكشوط': 'Nuakchot', 'مقديشو': 'Mogadiscio', 'إستانبول': 'Estambul', 'اسطنبول': 'Estambul',
+  'أنقرة': 'Ankara', 'طهران': 'Teherán', 'كراتشي': 'Karachi', 'لاهور': 'Lahore', 'إسلام آباد': 'Islamabad',
+  'دكا': 'Daca', 'كوالالمبور': 'Kuala Lumpur', 'جاكرتا': 'Yakarta', 'لندن': 'Londres', 'باريس': 'París',
+  'برلين': 'Berlín', 'روما': 'Roma', 'أمستردام': 'Ámsterdam', 'بروكسل': 'Bruselas', 'ستوكهولم': 'Estocolmo',
+  'أوسلو': 'Oslo', 'كوبنهاجن': 'Copenhague', 'فيينا': 'Viena', 'موسكو': 'Moscú', 'تورونتو': 'Toronto',
+  'نيويورك': 'Nueva York', 'سيدني': 'Sídney', 'ملبورن': 'Melbourne', 'مدريد': 'Madrid', 'برشلونة': 'Barcelona',
+};
+
+export function cityLabel(prayer) {
+  if (!prayer) return '';
+  if (prayer.cityLatin) return prayer.cityLatin;
+  const raw = prayer.city || '';
+  if (CITY_LATIN[raw]) return CITY_LATIN[raw];
+  if (raw === 'موقعي') return 'Mi ubicación';
+  return raw;
+}
+
 function buildSubs() {
   SUBS.length = 0;
   Object.entries(DICT).forEach(([ar, es]) => { if (ar.length > 2) SUBS.push([ar, es]); });

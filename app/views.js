@@ -5,7 +5,7 @@ import { esc, fmtBytes, fmtNum, haptic, isOnline, normalizeArabic, skeletonRows,
 import { shareAyah } from './share.js';
 import { openReciterSheet } from './sheet.js';
 import { prayerTimes, upcomingPrayer, formatInTz } from './prayer.js';
-import { lang, setLang } from './i18n.js';
+import { lang, setLang, cityLabel } from './i18n.js';
 import { syncNative } from './native.js';
 
 const view = () => document.getElementById('view');
@@ -68,7 +68,7 @@ export async function renderHome() {
       <a class="row home-prayer" href="#/prayer">
         <span class="row-num"><svg style="width:18px;height:18px"><use href="#i-moon"/></svg></span>
         <span class="row-main"><strong>${np ? (np.tomorrow ? 'فجر الغد' : 'الصلاة القادمة: ' + np.label) : 'مواقيت الصلاة'}</strong>
-          <small><bdi>${esc((lang === 'es' && pr.cityLatin) ? pr.cityLatin : (pr.city || 'موقعي'))}</bdi>${np ? ' • ' + esc(formatInTz(np.at, pr.tz)) : ''}</small></span>
+          <small><bdi>${esc(lang === 'es' ? cityLabel(pr) : (pr.city || 'موقعي'))}</bdi>${np ? ' • ' + esc(formatInTz(np.at, pr.tz)) : ''}</small></span>
         <span class="row-side"><span class="pill">الأذان</span></span>
       </a>`;
   } else {

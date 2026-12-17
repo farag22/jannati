@@ -112,9 +112,17 @@ export function formatInTz(date, tz) {
 
 export function hijriDate(date = new Date()) {
   try {
-    const loc = (typeof document !== 'undefined' && document.documentElement.lang === 'es')
-      ? 'es-ES-u-ca-islamic-umalqura' : 'ar-SA-u-ca-islamic-umalqura';
-    return new Intl.DateTimeFormat(loc, {
+    if (typeof document !== 'undefined' && document.documentElement.lang === 'es') {
+      const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+        day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC',
+      }).formatToParts(date);
+      const get = (t) => (parts.find((x) => x.type === t) || {}).value || '';
+      const months = ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Zani', 'Yumada al-Ula',
+        'Yumada al-Zania', 'Rayab', 'Shaabán', 'Ramadán', 'Shawwal', 'Du al-Qada', 'Du al-Hiyya'];
+      const mi = Number(get('month')) - 1;
+      return `${get('day')} de ${months[mi] || ''} de ${get('year')} AH`;
+    }
+    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
       day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
     }).format(date);
   } catch (e) { return ''; }
