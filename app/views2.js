@@ -3,7 +3,7 @@ import * as data from './data.js';
 import { esc, fmtNum, fmtBytes, toast, haptic, isOnline } from './ui.js';
 import { prayerTimes, upcomingPrayer, formatInTz, hijriDate, qiblaBearing, countdown, METHODS, PRAYER_KEYS } from './prayer.js';
 import * as notify from './notify.js';
-import { isNative, nativeTestAdhan, nativeStopAdhan, nativeDownloadAdhan, nativePermissions, syncNative } from './native.js';
+import { isNative, nativeTestAdhan, nativeStopAdhan, nativeDownloadAdhan, nativePermissions, syncNative, nativeDiagnostics, nativeTestAlarmIn, nativeOpenAlarmSettings, nativeOpenNotifSettings, nativeRequestBattery } from './native.js';
 
 const view = () => document.getElementById('view');
 const mount = (h) => { const v = view(); v.innerHTML = h; return v; };
@@ -101,6 +101,9 @@ export async function renderPrayer() {
         <p class="note" id="adhanNote">صوت واحد في المرة: تشغيل أي صوت يوقف اللي قبله، والخروج من الشاشة يوقفه.</p>
         <p class="note">المصدر: تسجيلات منشورة على archive.org. كل صوت جُرّب وتأكد أنه يعمل قبل إدراجه.</p>
       </div>
+
+      ${isNative() ? `<div class="sec-head"><h2>حالة الأذان على الجهاز</h2><span class="hint">فحص حقيقي</span></div>
+      <div class="card pad" id="nativeStatus"><p class="note" style="margin:0">جارٍ الفحص…</p></div>` : ''}
 
       <div class="sec-head"><h2>الإشعارات</h2></div>
       <div class="card pad">
@@ -201,6 +204,61 @@ export async function renderPrayer() {
       toast('تم حفظ الأذان — يعمل بدون إنترنت');
     } catch (e) { toast('تعذر حفظ الأذان'); }
   });
+
+  // حالة الأذان على الجهاز (داخل الـAPK فقط)
+  const PAST = { 0: 'الفجر', 2: 'الظهر', 3: 'العصر', 4: 'المغرب', 5: 'العشاء' };
+  const renderNativeStatus = () => {
+    const box = document.getElementById('nativeStatus');
+    if (!box) return;
+    const d = nativeDiagnostics();
+    if (!d) { box.innerHTML = '<p class="note" style="margin:0">تعذر قراءة حالة الجهاز.</p>'; return; }
+    const row = (ok, label, action) => `<div class="field-row"><span>${label}</span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <b style="color:${ok ? 'var(--gold-2)' : '#e08585'}">${ok ? 'مفعّل' : 'غير مفعّل'}</b>
+        ${action ? `<button class="btn ghost mini" data-act="${action}" style="padding:6px 10px;font-size:11px">إصلاح</button>` : ''}
+      </span></div>`;
+    let lastLine = 'لا يوجد منبه اشتغل بعد.';
+    if (d.last) {
+      const [ts, pr, test, stage, detail] = String(d.last).split('|');
+      const when = new Date(Number(ts)).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      const name = PAST[Number(pr)] || 'الصلاة';
+      lastLine = `${when} — ${test === '1' ? 'تجربة' : name} — ${
+        stage === 'service_started' ? 'المنبه اشتغل والخدمة بدأت' :
+        stage === 'service_blocked' ? 'المنبه اشتغل لكن النظام منع تشغيل الصوت: ' + (detail || '') :
+        'المنبه وصل'}`;
+    }
+    let nextLine = '';
+    try {
+      if (d.next && d.next.length) {
+        nextLine = d.next.map((t) => new Date(t).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })).join(' • ');
+      }
+    } catch (e) { nextLine = ''; }
+    box.innerHTML = `
+      ${row(!!d.exact, 'إذن المنبهات الدقيقة', d.exact ? '' : 'alarm')}
+      ${row(!!d.notif, 'إذن الإشعارات', d.notif ? '' : 'notif')}
+      ${row(!!d.battery, 'مستثنى من توفير البطارية', d.battery ? '' : 'battery')}
+      <p class="note">آخر منبه: ${esc(lastLine)}</p>
+      ${nextLine ? `<p class="note">المنبهات القادمة: ${esc(nextLine)}</p>` : ''}
+      <button class="btn gold" id="testAlarmBtn" style="width:100%;justify-content:center;margin-top:10px">جرّب الأذان بعد دقيقة</button>
+      <p class="note" id="testAlarmNote">التجربة بتمشي على نفس مسار المنبه الحقيقي — بعد دقيقة قفل الشاشة أو سيب التطبيق وانتظر.</p>`;
+    box.querySelectorAll('[data-act]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const a = btn.dataset.act;
+        if (a === 'alarm') nativeOpenAlarmSettings();
+        else if (a === 'notif') nativeOpenNotifSettings();
+        else nativeRequestBattery();
+      });
+    });
+    const tb = document.getElementById('testAlarmBtn');
+    if (tb) tb.addEventListener('click', () => {
+      if (!nativeTestAlarmIn(60)) { toast('التجربة تعمل داخل التطبيق فقط'); return; }
+      toast('تم ضبط منبه تجربة بعد دقيقة', 2500);
+      const n = document.getElementById('testAlarmNote');
+      if (n) n.textContent = 'اتظبط منبه بعد دقيقة. اقفل الشاشة وانتظر — لو سمعت الأذان يبقى كل حاجة سليمة.';
+      setTimeout(renderNativeStatus, 80000);
+    });
+  };
+  renderNativeStatus();
 
   // notifications
   const permNote = document.getElementById('permNote');

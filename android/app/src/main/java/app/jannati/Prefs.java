@@ -41,6 +41,13 @@ public final class Prefs {
     public static String method(Context c) { return p(c).getString("method", "mwl"); }
     public static String fajrVoice(Context c) { return p(c).getString("fajrVoice", "fajr-afasy"); }
 
+    public static void noteFired(Context c, int prayer, boolean test, String stage, String detail) {
+        String line = System.currentTimeMillis() + "|" + prayer + "|" + (test ? 1 : 0) + "|" + stage + "|" + (detail == null ? "" : detail);
+        p(c).edit().putString("lastFired", line).apply();
+    }
+
+    public static String lastFired(Context c) { return p(c).getString("lastFired", ""); }
+
     public static String voiceFor(Context c, int prayerIndex) {
         String fallback = prayerIndex == 0 ? fajrVoice(c) : p(c).getString("voice", fajrVoice(c));
         try {

@@ -73,8 +73,9 @@ public final class PrayerCalc {
         Double isha = ishaMinutes ? (maghrib == null ? null : maghrib + 1.5)
                                   : angleTime(jd, ishaAngle, t, lat, false);
 
-        TimeZone tz = TimeZone.getTimeZone(tzId == null ? "UTC" : tzId);
-        Calendar base = Calendar.getInstance(tz);
+        // منتصف ليل اليوم الميلادي بتوقيت UTC — لأن الساعات المحسوبة فوق بتوقيت UTC.
+        // (الخطأ القديم: كنا نضيف ساعات UTC على منتصف الليل المحلي، فينقص الأذان فرق التوقيت كله.)
+        Calendar base = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         base.clear();
         base.set(y, mo - 1, d, 0, 0, 0);
         long midnight = base.getTimeInMillis();

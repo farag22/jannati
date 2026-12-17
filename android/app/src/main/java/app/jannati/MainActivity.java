@@ -2,11 +2,13 @@ package app.jannati;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -152,6 +154,75 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String version() { return "1.0"; }
+        public String version() { return "1.1"; }
+
+        /** حالة الأذان على الجهاز — لعرضها في التطبيق بدل التخمين. */
+        @JavascriptInterface
+        public String diagnostics() {
+            org.json.JSONObject o = new org.json.JSONObject();
+            try {
+                AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+                boolean exact = true;
+                if (Build.VERSION.SDK_INT >= 31 && am != null) exact = am.canScheduleExactAlarms();
+                o.put("sdk", Build.VERSION.SDK_INT);
+                o.put("exact", exact);
+                o.put("notif", Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
+                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                o.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()));
+                o.put("last", Prefs.lastFired(MainActivity.this));
+                o.put("city", Prefs.city(MainActivity.this));
+                o.put("tz", Prefs.tz(MainActivity.this));
+                long[] up = Alarms.upcoming(MainActivity.this, 3);
+                org.json.JSONArray arr = new org.json.JSONArray();
+                for (long v : up) arr.put(v);
+                o.put("next", arr);
+            } catch (Exception e) {
+                try { o.put("error", e.getClass().getSimpleName()); } catch (Exception ignored) { }
+            }
+            return o.toString();
+        }
+
+        @JavascriptInterface
+        public void testAlarmIn(int seconds) { Alarms.scheduleTest(MainActivity.this, seconds); }
+
+        @JavascriptInterface
+        public void openAlarmSettings() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
+                    } else {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                    }
+                } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface
+        public void openNotifSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    startActivity(i);
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                    catch (Exception ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void requestIgnoreBattery() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+                    catch (Exception ignored) { }
+                }
+            });
+        }
     }
 }

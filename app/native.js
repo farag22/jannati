@@ -59,3 +59,28 @@ export function nativePermissions() {
   if (!isNative()) return false;
   try { window.JannatiNative.requestPermissions(); return true; } catch (e) { return false; }
 }
+
+export function nativeDiagnostics() {
+  if (!isNative()) return null;
+  try { return JSON.parse(window.JannatiNative.diagnostics()); } catch (e) { return null; }
+}
+
+export function nativeTestAlarmIn(seconds) {
+  if (!isNative()) return false;
+  try { window.JannatiNative.testAlarmIn(seconds | 0); return true; } catch (e) { return false; }
+}
+
+export function nativeOpenAlarmSettings() {
+  if (!isNative()) return false;
+  try { window.JannatiNative.openAlarmSettings(); return true; } catch (e) { return false; }
+}
+
+export function nativeOpenNotifSettings() {
+  if (!isNative()) return false;
+  try { window.JannatiNative.openNotifSettings(); return true; } catch (e) { return false; }
+}
+
+export function nativeRequestBattery() {
+  if (!isNative()) return false;
+  try { window.JannatiNative.requestIgnoreBattery(); return true; } catch (e) { return false; }
+}
