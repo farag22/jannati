@@ -70,7 +70,7 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
 .topbar{
   position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
   gap:12px;padding:calc(var(--safe-t) + 14px) 18px 12px;
-  background:linear-gradient(180deg,rgba(4,17,14,.92),rgba(4,17,14,.55) 70%,transparent);
+  background:linear-gradient(180deg,rgba(4,17,14,.99) 0%,rgba(4,17,14,.97) 72%,rgba(4,17,14,.9) 100%);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
