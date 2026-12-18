@@ -550,8 +550,8 @@ export function applyLangToDocument() {
 export function detectLang() {
   const saved = store.getSettings().lang;
   if (saved === 'ar' || saved === 'es') return saved;
-  // أول تشغيل: إسباني افتراضيًا (التطبيق مُهدى لصديقة في إسبانيا)، والزرار بيرجّع العربي.
-  return 'es';
+  // أول تشغيل: عربي افتراضيًا، وزرار اللغة بيرجّع الإسباني لصاحبة النسخة.
+  return 'ar';
 }
 
 export function setLang(next) {

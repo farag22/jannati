@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars']});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+const errs=[]; p.on('pageerror',e=>errs.push(e.message.slice(0,140)));
+await p.goto('http://127.0.0.1:4173/', {waitUntil:'networkidle2'});
+await p.evaluate(()=>{ localStorage.setItem('jannati.settings.v1', JSON.stringify({reciterId:'51-53',fontScale:1,prayer:{lat:30.0444,lon:31.2357,city:'القاهرة',countryAr:'مصر',tz:'Africa/Cairo',method:'egypt'}})); });
+await p.reload({waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,2500));
+await p.screenshot({path:'/workspace/jannati/build/shots/N1-ar-home-tabs.png'});
+console.log('lang/dir:', await p.evaluate(()=>document.documentElement.lang+'/'+document.documentElement.dir));
+console.log('tabs:', await p.evaluate(()=>[...document.querySelectorAll('.tabbar .tab img')].map(i=>i.naturalWidth+'x'+i.naturalHeight)));
+await p.evaluate(()=>{location.hash='#/quran';});
+await new Promise(r=>setTimeout(r,1800));
+await p.screenshot({path:'/workspace/jannati/build/shots/N2-ar-quran-tabs.png'});
+console.log('errors:', errs.slice(0,4));
+await b.close();

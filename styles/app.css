@@ -74,7 +74,8 @@ svg symbol,svg use{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
-.brand-mark{width:38px;height:38px;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(217,180,108,.28))}
+.brand-mark{width:36px;height:36px;flex:0 0 auto;border-radius:11px;object-fit:cover;
+  box-shadow:0 6px 16px -8px rgba(0,0,0,.9),0 0 0 1px rgba(217,180,108,.25)}
 .brand-text h1{font-size:20px;font-weight:700;letter-spacing:.4px;
   background:linear-gradient(180deg,#fbf1d6,#d9b46c 62%,#9d7735);
   -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.15}
@@ -579,3 +580,8 @@ html[dir="ltr"] .tab span{font-size:9.5px}
 .ayah-card.playing{outline:1px solid rgba(217,180,108,.45);box-shadow:0 0 0 1px rgba(217,180,108,.18),0 10px 30px -18px rgba(217,180,108,.6);
   background:linear-gradient(180deg,rgba(30,64,52,.55),rgba(14,36,30,.45))}
 .fchip.on{background:rgba(217,180,108,.16);border-color:rgba(217,180,108,.45);color:var(--gold-2)}
+
+/* ---------- أيقونات التابات 3D ---------- */
+.tab-ico{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5)) saturate(.9) brightness(.92);
+  transition:transform .24s var(--ease),filter .24s}
+.tab.on .tab-ico{transform:translateY(-2px) scale(1.06);filter:drop-shadow(0 6px 14px rgba(217,180,108,.55)) saturate(1.08) brightness(1.05)}
