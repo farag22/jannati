@@ -327,6 +327,8 @@ const DICT = {
   'صوت واحد في المرة: تشغيل أي صوت يوقف اللي قبله، والخروج من الشاشة يوقفه.': 'Un sonido a la vez: reproducir uno detiene el anterior, y salir de la pantalla lo detiene.',
   'تُحسب المواقيت فلكيًا على الجهاز، والمقارنة مع مرجع خارجي أعطت فروقًا أقل من دقيقة. طريقة العصر: الجمهور (الشافعي).': 'Los horarios se calculan astronómicamente en el dispositivo y difieren menos de un minuto de una referencia externa. Asr: mayoría (Shafií).',
   'أضف «جنتي» إلى شاشة هاتفك ليفتح كتطبيق مستقل ويعمل بدون إنترنت.': 'Añade «Jannati» a la pantalla de inicio para abrirlo como app y usarlo sin conexión.',
+  'الإصدار 1.7 — يعمل بدون إنترنت بعد تحميل السور. نصوص القرآن والأحاديث والأذكار كلها محفوظة داخل التطبيق.': 'Versión 1.7 — funciona sin conexión tras descargar las suras. Los textos del Corán, los hadices y el dhikr están dentro de la app.',
+  'جديد في 1.7: الأذان — كل صلاة تشغّل أذانها، والفجر بصيغته (الصلاة خير من النوم)، وإشعار الصلاة من غير نغمة زيادة.': 'Novedad en 1.7: el adhan — cada oración suena con su propio adhan, el Fajr con su fórmula (as-salat khayrun min an-nawm) y el aviso sin tono extra.',
   'الإصدار ١.٠ — يعمل بدون إنترنت بعد تحميل السور. نصوص القرآن والأحاديث والأذكار كلها محفوظة داخل التطبيق.': 'Versión 1.0 — funciona sin conexión tras descargar las suras. Los textos del Corán, los hadices y el dhikr están dentro de la app.',
   'لا توجد سور محفوظة بعد.': 'Aún no hay suras guardadas.',
   'افتح أي سورة واضغط «تحميل» لتشتغل بدون إنترنت.': 'Abre cualquier sura y pulsa «Descargar» para usarla sin conexión.',

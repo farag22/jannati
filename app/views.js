@@ -7,6 +7,7 @@ import { openReciterSheet } from './sheet.js';
 import { prayerTimes, upcomingPrayer, formatInTz } from './prayer.js';
 import { lang, setLang, cityLabel } from './i18n.js';
 import { syncNative } from './native.js';
+import { APP_VERSION } from './version.js';
 
 const view = () => document.getElementById('view');
 const mount = (html) => { const v = view(); v.innerHTML = html; return v; };
@@ -797,7 +798,8 @@ export async function renderSettings() {
           <div class="stat"><b>${fmtNum(adhkarData.length)}</b><span>باب أذكار</span></div>
           <div class="stat"><b>${fmtNum(hadithManifest.reduce((a, b) => a + b.chapters.length, 0))}</b><span>باب حديث</span></div>
         </div>
-        <p class="note">الإصدار ١.٠ — يعمل بدون إنترنت بعد تحميل السور. نصوص القرآن والأحاديث والأذكار كلها محفوظة داخل التطبيق.</p>
+        <p class="note">الإصدار ${APP_VERSION} — يعمل بدون إنترنت بعد تحميل السور. نصوص القرآن والأحاديث والأذكار كلها محفوظة داخل التطبيق.</p>
+        <p class="note">جديد في 1.7: الأذان — كل صلاة تشغّل أذانها، والفجر بصيغته (الصلاة خير من النوم)، وإشعار الصلاة من غير نغمة زيادة.</p>
       </div>
     </div>`);
 

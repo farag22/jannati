@@ -4,7 +4,7 @@
 import puppeteer from 'puppeteer-core';
 
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
-const URL_ = 'http://127.0.0.1:4173/';
+const URL_ = process.env.SITE || 'http://127.0.0.1:4173/';
 
 const browser = await puppeteer.launch({
   executablePath: CHROME,
