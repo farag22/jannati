@@ -35,10 +35,11 @@ public class AlarmReceiver extends BroadcastReceiver {
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
-            String ch = "prayer";
+            String ch = AdhanService.CHANNEL;
             if (Build.VERSION.SDK_INT >= 26) {
                 boolean es = Prefs.isSpanish(ctx);
                 NotificationChannel c = new NotificationChannel(ch, es ? "Horarios de oración" : "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH);
+                c.setSound(null, null);
                 nm.createNotificationChannel(c);
             }
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;

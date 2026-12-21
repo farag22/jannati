@@ -28,7 +28,9 @@ public final class Prefs {
             e.putString("lang", o.optString("lang", "ar"));
             JSONArray voices = o.optJSONArray("voices");
             if (voices != null) e.putString("voices", voices.toString());
-            e.putString("fajrVoice", o.optString("fajrVoice", "fajr-afasy"));
+            JSONObject urls = o.optJSONObject("voiceUrls");
+            if (urls != null) e.putString("voiceUrls", urls.toString());
+            e.putString("fajrVoice", o.optString("fajrVoice", ""));
             e.apply();
         } catch (Exception ignored) { }
     }
@@ -41,7 +43,7 @@ public final class Prefs {
     public static String city(Context c) { return p(c).getString("city", ""); }
     public static String method(Context c) { return p(c).getString("method", "mwl"); }
     public static boolean isSpanish(Context c) { return "es".equals(p(c).getString("lang", "ar")); }
-    public static String fajrVoice(Context c) { return p(c).getString("fajrVoice", "fajr-afasy"); }
+    public static String fajrVoice(Context c) { return p(c).getString("fajrVoice", ""); }
 
     public static void noteFired(Context c, int prayer, boolean test, String stage, String detail) {
         String line = System.currentTimeMillis() + "|" + prayer + "|" + (test ? 1 : 0) + "|" + stage + "|" + (detail == null ? "" : detail);
@@ -50,8 +52,25 @@ public final class Prefs {
 
     public static String lastFired(Context c) { return p(c).getString("lastFired", ""); }
 
+    /** رابط الصوت المختار لو مش محفوظ على الجهاز. الفجر له رابط نسخته الخاصة إن وُجد. */
+    public static String voiceUrlFor(Context c, String id, int prayerIndex) {
+        if (id == null || id.length() == 0) return "";
+        try {
+            String raw = p(c).getString("voiceUrls", "");
+            if (raw == null || raw.length() < 3) return "";
+            JSONObject o = new JSONObject(raw);
+            if (prayerIndex == 0) {
+                String fajr = o.optString(id + "__fajr", "");
+                if (fajr != null && fajr.length() > 0) return fajr;
+            }
+            return o.optString(id, "");
+        } catch (Exception e) { return ""; }
+    }
+
+    public static String voiceUrlFor(Context c, String id) { return voiceUrlFor(c, id, -1); }
+
     public static String voiceFor(Context c, int prayerIndex) {
-        String fallback = prayerIndex == 0 ? fajrVoice(c) : p(c).getString("voice", fajrVoice(c));
+        String fallback = prayerIndex == 0 ? p(c).getString("fajrVoice", "") : p(c).getString("voice", "");
         try {
             String raw = p(c).getString("voices", "");
             if (raw != null && raw.length() > 2) {

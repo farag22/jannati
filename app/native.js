@@ -5,11 +5,27 @@ import { store } from './store.js';
 const VOICE_ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 let nativeTesting = false;
+let adhanUrls = null;
+
+async function ensureAdhanUrls() {
+  if (adhanUrls) return adhanUrls;
+  try {
+    const res = await fetch('/data/adhans.json');
+    const list = await res.json();
+    adhanUrls = {};
+    list.forEach((a) => {
+      adhanUrls[a.id] = a.url;
+      if (a.fajrUrl) adhanUrls[a.id + '__fajr'] = a.fajrUrl;
+    });
+  } catch (e) { adhanUrls = {}; }
+  return adhanUrls;
+}
 
 export const isNative = () => typeof window !== 'undefined' && !!window.JannatiNative;
 
-export function syncNative() {
+export async function syncNative() {
   if (!isNative()) return;
+  const urls = await ensureAdhanUrls();
   const s = store.getSettings();
   const loc = s.prayer || {};
   const payload = {
@@ -22,6 +38,7 @@ export function syncNative() {
     voice: (s.adhan && s.adhan.voice) || '',
     fajrVoice: (s.adhan && s.adhan.fajr) || '',
     voices: VOICE_ORDER.map((k) => (s.adhan && s.adhan.voices && s.adhan.voices[k]) || (s.adhan && s.adhan.voice) || ''),
+    voiceUrls: urls,
   };
   if (loc && typeof loc.lat === 'number') {
     payload.location = { lat: loc.lat, lon: loc.lon, tz: loc.tz || 'UTC', city: loc.city || '' };

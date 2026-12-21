@@ -22,6 +22,16 @@ function fire(title, body, tag) {
 }
 
 let testing = false;
+let adhansCache = null;
+
+export async function loadAdhans() {
+  if (adhansCache) return adhansCache;
+  try {
+    const res = await fetch('/data/adhans.json');
+    adhansCache = await res.json();
+  } catch (e) { adhansCache = []; }
+  return adhansCache;
+}
 
 export function playAdhan(url, opts = {}) {
   try {
@@ -71,9 +81,10 @@ export function tick() {
         fire(`حان وقت صلاة ${label}`, `${formatInTz(t, loc.tz)} — ${loc.city || ''}`, `prayer-${k}`);
         const v = (s.adhan && s.adhan.voices) || {};
         const ad = v[k] || (s.adhan && (k === 'fajr' ? s.adhan.fajr : s.adhan.voice)) || '';
-        const adhans = window.__jannatiAdhans || [];
+        const adhans = window.__jannatiAdhans || adhansCache || [];
         const chosen = adhans.find((a) => a.id === ad);
-        if (chosen && (!s.adhan || s.adhan.enabled !== false)) playAdhan(chosen.url);
+        const adhanUrl = (k === 'fajr' && chosen && chosen.fajrUrl) ? chosen.fajrUrl : (chosen && chosen.url);
+        if (chosen && (!s.adhan || s.adhan.enabled !== false)) playAdhan(adhanUrl);
       }
     }
   }
@@ -93,7 +104,7 @@ export function tick() {
 
 export function start() {
   if (timer) return;
+  loadAdhans().then(tick).catch(() => tick());
   timer = setInterval(tick, 20000);
-  tick();
 }
 export function stop() { if (timer) { clearInterval(timer); timer = null; } }

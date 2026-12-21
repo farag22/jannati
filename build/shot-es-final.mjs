@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars']});
+const p = await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+await p.goto('http://127.0.0.1:4173/', {waitUntil:'networkidle2'});
+await p.evaluate(()=>{ localStorage.setItem('jannati.settings.v1', JSON.stringify({reciterId:'51-53',fontScale:1,lang:'es',prayer:{lat:40.4168,lon:-3.7038,city:'مدريد',cityLatin:'Madrid',country:'ES',countryAr:'إسبانيا',tz:'Europe/Madrid',method:'mwl'}})); });
+await p.reload({waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,2500));
+await p.screenshot({path:'/workspace/jannati/build/shots/N3-es-home-tabs.png'});
+console.log('es ok:', await p.evaluate(()=>document.documentElement.lang+'/'+document.documentElement.dir));
+await b.close();

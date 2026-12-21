@@ -14,7 +14,7 @@ import android.os.IBinder;
 import java.io.File;
 
 public class AdhanService extends Service implements MediaPlayer.OnCompletionListener {
-    private static final String CHANNEL = "prayer";
+    public static final String CHANNEL = "prayer2";
     private MediaPlayer mp;
     private int prayer = 0;
     private String voiceId = "";
@@ -46,9 +46,11 @@ public class AdhanService extends Service implements MediaPlayer.OnCompletionLis
         NotificationChannel ch = new NotificationChannel(CHANNEL, esCh ? "Horarios de oración" : "مواقيت الصلاة", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription(Prefs.isSpanish(this) ? "Aviso al entrar la oración" : "إشعار دخول وقت الصلاة");
         ch.enableVibration(true);
-        ch.setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
-                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+        // صوت الأذان بيتشغّل من الخدمة نفسها، فالقناة بدون صوت عشان مفيش نغمة زيادة فوقه
+        ch.setSound(null, null);
         nm.createNotificationChannel(ch);
+        // القناة القديمة كانت بنغمة أذان الفجر — نشيلها عشان الأجهزة اللي حدّثت التطبيق
+        try { nm.deleteNotificationChannel("prayer"); } catch (Exception ignored) { }
     }
 
     private Notification buildNotification() {
@@ -77,13 +79,17 @@ public class AdhanService extends Service implements MediaPlayer.OnCompletionLis
         try {
             String id = (voiceId != null && voiceId.length() > 0) ? voiceId : Prefs.voiceFor(this, prayer);
             File f = new File(getFilesDir(), "adhan_" + id + ".mp3");
+            String remote = (voiceUrl != null && voiceUrl.startsWith("http")) ? voiceUrl : Prefs.voiceUrlFor(this, id, prayer);
             mp = new MediaPlayer();
             if (f.exists() && f.length() > 10000) {
                 mp.setDataSource(f.getAbsolutePath());
-            } else if (voiceUrl != null && voiceUrl.startsWith("http")) {
-                mp.setDataSource(voiceUrl);
+            } else if (remote != null && remote.startsWith("http")) {
+                mp.setDataSource(remote);
             } else {
-                AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.adhan_default);
+                // مفيش ملف ولا رابط: التسجيل المدمج المناسب لنوع الصلاة
+                // الفجر له تسجيله (فيه «الصلاة خير من النوم»)، وباقي الصلوات تسجيل عادي
+                int rawRes = (prayer == 0) ? R.raw.adhan_fajr : R.raw.adhan_regular;
+                AssetFileDescriptor afd = getResources().openRawResourceFd(rawRes);
                 mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
                 afd.close();
             }
