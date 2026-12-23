@@ -2,6 +2,7 @@ import { store } from './store.js';
 import { player } from './player.js';
 import * as views from './views.js';
 import * as views2 from './views2.js';
+import * as prophets from './prophets.js';
 import * as notify from './notify.js';
 import { syncNative } from './native.js';
 import { esc, fmtTime, setActiveTab, scrollTop, toast, isOnline } from './ui.js';
@@ -41,6 +42,7 @@ async function route() {
     else if (a === 'downloads') { setActiveTab('home'); await views.renderDownloads(); }
     else if (a === 'settings') { setActiveTab('home'); await views.renderSettings(); }
     else if (a === 'privacy') { setActiveTab('home'); views.renderPrivacy(); }
+    else if (a === 'prophets') { setActiveTab('home'); if (b) await prophets.renderProphet(b); else await prophets.renderProphets(); }
     else { setActiveTab('home'); await views.renderHome(); }
     scrollTop();
   } catch (e) {

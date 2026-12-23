@@ -585,3 +585,65 @@ html[dir="ltr"] .tab span{font-size:9.5px}
 .tab-ico{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5)) saturate(.9) brightness(.92);
   transition:transform .24s var(--ease),filter .24s}
 .tab.on .tab-ico{transform:translateY(-2px) scale(1.06);filter:drop-shadow(0 6px 14px rgba(217,180,108,.55)) saturate(1.08) brightness(1.05)}
+
+/* ---------- قصص الأنبياء: ألوان هادية للقراءة الطويلة ---------- */
+.pr-page {
+  --read-bg: #101c19;
+  --read-card: #16241f;
+  --read-line: rgba(195,168,120,.20);
+  --read-text: #e7e3d6;
+  --read-soft: #c6cec5;
+  --read-muted: #9aa79e;
+  --read-accent: #c3a878;
+}
+.pr-page .page-head h2, .pr-hero h2 { color: var(--read-text); }
+.pr-search input {
+  width: 100%; padding: 13px 16px; border-radius: 14px; font: inherit; font-size: 15px;
+  background: var(--read-card); color: var(--read-text);
+  border: 1px solid var(--read-line); outline: none;
+}
+.pr-search input::placeholder { color: var(--read-muted); }
+.pr-search input:focus { border-color: rgba(195,168,120,.45); }
+.pr-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.pr-card {
+  display: flex; gap: 14px; align-items: flex-start; text-decoration: none;
+  background: var(--read-card); border: 1px solid var(--read-line);
+  border-radius: 16px; padding: 15px 16px; color: var(--read-text);
+}
+.pr-card:active { transform: scale(.995); }
+.pr-num {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 11px;
+  display: grid; place-items: center; font-size: 14px;
+  background: rgba(195,168,120,.10); color: var(--read-accent);
+  border: 1px solid var(--read-line);
+}
+.pr-main { display: flex; flex-direction: column; gap: 4px; }
+.pr-main strong { font-size: 17px; font-weight: 700; }
+.pr-main small { font-size: 13.5px; color: var(--read-soft); line-height: 1.75; }
+.pr-meta { font-size: 12px; color: var(--read-muted); }
+.pr-back { display: inline-block; margin-bottom: 12px; color: var(--read-accent); text-decoration: none; font-size: 14px; }
+.pr-hero { padding: 4px 2px 14px; border-bottom: 1px solid var(--read-line); margin-bottom: 16px; }
+.pr-hero h2 { font-size: 27px; margin: 0 0 8px; }
+.pr-hero p { margin: 0; font-size: 14.5px; line-height: 1.9; color: var(--read-soft); }
+.pr-part {
+  background: var(--read-card); border: 1px solid var(--read-line);
+  border-radius: 18px; padding: 18px 17px; margin-bottom: 14px;
+}
+.pr-part-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pr-part-no {
+  width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center;
+  font-size: 12.5px; background: rgba(195,168,120,.10); color: var(--read-accent);
+  border: 1px solid var(--read-line); flex: 0 0 auto;
+}
+.pr-part-head h3 { margin: 0; font-size: 17.5px; color: var(--read-text); font-weight: 700; }
+.pr-text { margin: 0; font-size: 16.5px; line-height: 2.05; color: var(--read-text); letter-spacing: .1px; }
+.pr-src { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--read-line); }
+.pr-src-head { font-size: 12.5px; color: var(--read-accent); margin-bottom: 8px; }
+.pr-ayah { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.025); margin-bottom: 8px; }
+.pr-ayah-text { margin: 0 0 6px; font-family: 'Amiri Quran', 'Cairo', serif; font-size: 17px; line-height: 2.1; color: #efe9dc; }
+.pr-ref { font-size: 11.5px; color: var(--read-muted); }
+.pr-next { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.pr-nav {
+  flex: 1; text-align: center; text-decoration: none; padding: 12px 10px; border-radius: 13px;
+  border: 1px solid var(--read-line); color: var(--read-accent); font-size: 14px; background: var(--read-card);
+}

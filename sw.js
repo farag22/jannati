@@ -1,11 +1,11 @@
-const VERSION = 'v1.3.0';
+const VERSION = 'v1.4.0';
 const SHELL = `jannati-shell-${VERSION}`;
 const DATA = `jannati-data-${VERSION}`;
 const AUDIO = 'jannati-audio-v1';
 
 const SHELL_ASSETS = [
   '/', '/index.html', '/styles/app.css', '/manifest.webmanifest',
-  '/app/main.js', '/app/views.js', '/app/views2.js', '/app/player.js', '/app/store.js', '/app/data.js', '/app/ui.js', '/app/sheet.js', '/app/share.js', '/app/prayer.js', '/app/notify.js', '/app/privacy.js',
+  '/app/main.js', '/app/views.js', '/app/views2.js', '/app/player.js', '/app/store.js', '/app/data.js', '/app/ui.js', '/app/sheet.js', '/app/share.js', '/app/prayer.js', '/app/notify.js', '/app/privacy.js', '/app/prophets.js',
   '/assets/fonts/cairo-arabic-400-normal.woff2', '/assets/fonts/cairo-arabic-600-normal.woff2',
   '/assets/fonts/cairo-arabic-700-normal.woff2', '/assets/fonts/cairo-latin-400-normal.woff2',
   '/assets/fonts/cairo-latin-700-normal.woff2', '/assets/fonts/amiri-quran-arabic-400-normal.woff2',
@@ -13,7 +13,7 @@ const SHELL_ASSETS = [
 ];
 
 const DATA_ASSETS = [
-  '/data/quran/index.json', '/data/adhkar.json', '/data/reciters.json', '/data/hadith/manifest.json', '/data/cities.json', '/data/adhans.json',
+  '/data/quran/index.json', '/data/adhkar.json', '/data/reciters.json', '/data/hadith/manifest.json', '/data/cities.json', '/data/adhans.json', '/data/prophets.json',
 ];
 
 self.addEventListener('install', (event) => {

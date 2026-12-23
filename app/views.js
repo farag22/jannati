@@ -125,6 +125,13 @@ export async function renderHome() {
         <span class="row-side"><span class="pill">تشغيل</span></span>
       </button>` : ''}
 
+      <div class="sec-head"><h2>قصص الأنبياء</h2><span class="hint">من القرآن والسنة</span></div>
+      <a class="row" href="#/prophets">
+        <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-hadith"/></svg></span>
+        <span class="row-main"><strong>قصص الأنبياء</strong><small>قصص قصيرة بمصادرها — تُقرأ في دقيقة</small></span>
+        <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
+      </a>
+
       <div class="sec-head"><h2>ابدأ من هنا</h2><span class="hint">يعمل بدون إنترنت</span></div>
       <div class="tiles stagger">
         <a class="tile" href="#/quran">
