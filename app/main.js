@@ -3,6 +3,7 @@ import { player } from './player.js';
 import * as views from './views.js';
 import * as views2 from './views2.js';
 import * as prophets from './prophets.js';
+import { startWatcher } from './audio.js';
 import * as notify from './notify.js';
 import { syncNative } from './native.js';
 import { esc, fmtTime, setActiveTab, scrollTop, toast, isOnline } from './ui.js';
@@ -22,6 +23,10 @@ function hashQuery(key) {
 
 async function route() {
   views2.stopPrayerTimers();
+  // الخروج من الشاشة يوقف أي صوت خاص بيها (التعلّم ومعاينة الأذان) — مش مشغّل القرآن
+  try { if (window.__jannatiStopLearn) window.__jannatiStopLearn(); } catch (e) { /* ignore */ }
+  try { if (window.__jannatiPaintPlayOff) { window.__jannatiPaintPlayOff(); window.__jannatiPaintPlayOff = null; } } catch (e) { /* ignore */ }
+  try { if (notify.isTesting && notify.isTesting()) notify.stopAdhan(); } catch (e) { /* ignore */ }
   const p = parts();
   const [a, b, c] = p;
   try {
@@ -239,6 +244,7 @@ async function boot() {
   try { await views.bootData(); } catch (e) { console.error('data', e); }
 
   window.addEventListener('hashchange', route);
+  startWatcher();
   syncNative();
   setInterval(syncNative, 10000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNative(); });

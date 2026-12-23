@@ -9,6 +9,7 @@ import { lang, setLang, cityLabel } from './i18n.js';
 import { syncNative } from './native.js';
 import { APP_VERSION } from './version.js';
 import { privacyHtml, wipeAllData, PRIVACY_URL, PRIVACY_UPDATED_AR } from './privacy.js';
+import { track } from './audio.js';
 
 const view = () => document.getElementById('view');
 const mount = (html) => { const v = view(); v.innerHTML = html; return v; };
@@ -361,8 +362,22 @@ export async function renderSurah(n) {
       </div>
     </div>`);
 
+  const paintPlay = () => {
+    const btn = document.getElementById('playSurah');
+    if (!btn) return;
+    const playing = !!(player.state.playing && Number(player.state.surah) === n);
+    btn.innerHTML = playing
+      ? '<svg style="width:18px;height:18px"><use href="#i-pause"/></svg> إيقاف'
+      : '<svg style="width:18px;height:18px"><use href="#i-play"/></svg> تشغيل';
+    btn.dataset.playing = playing ? '1' : '';
+  };
+  paintPlay();
+  if (window.__jannatiPaintPlayOff) { try { window.__jannatiPaintPlayOff(); } catch (e) { /* ignore */ } }
+  window.__jannatiPaintPlayOff = player.on('change', paintPlay);
   document.getElementById('playSurah').addEventListener('click', () => {
-    player.play(n).catch(() => toast('تعذر التشغيل — تحقق من الاتصال أو حمّل السورة'));
+    const playing = !!(player.state.playing && Number(player.state.surah) === n);
+    if (playing) { player.pause(); paintPlay(); toast('تم إيقاف التلاوة', 1200); return; }
+    player.play(n).then(paintPlay).catch(() => toast('تعذر التشغيل — تحقق من الاتصال أو حمّل السورة'));
   });
   document.getElementById('pickReciter').addEventListener('click', () => openReciterSheet(() => renderSurah(n)));
   document.getElementById('dlSurah').addEventListener('click', async (e) => {
@@ -383,12 +398,20 @@ export async function renderSurah(n) {
   let learnAudio = null;
   let learnList = null;
   let learnTimer = null;
+  const setLearnUI = (on) => {
+    const b = document.getElementById('learnMode');
+    if (!b) return;
+    b.classList.toggle('on', on);
+    b.innerHTML = on
+      ? '<svg style="width:14px;height:14px"><use href="#i-pause"/></svg> إيقاف التعلّم'
+      : '<svg style="width:14px;height:14px"><use href="#i-play"/></svg> وضع التعلّم';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  };
   const stopLearn = () => {
-    if (learnAudio) { try { learnAudio.pause(); } catch (e) { /* ignore */ } learnAudio = null; }
+    if (learnAudio) { try { learnAudio.pause(); learnAudio.currentTime = 0; } catch (e) { /* ignore */ } learnAudio = null; }
     if (learnTimer) { clearTimeout(learnTimer); learnTimer = null; }
     document.querySelectorAll('.ayah-card.playing').forEach((c) => c.classList.remove('playing'));
-    const b = document.getElementById('learnMode');
-    if (b) b.classList.remove('on');
+    setLearnUI(false);
   };
   window.__jannatiStopLearn = stopLearn;
   const playAyahAt = (i) => {
@@ -397,6 +420,7 @@ export async function renderSurah(n) {
     const card = document.querySelectorAll('.ayah-card')[i];
     if (card) { card.classList.add('playing'); card.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     learnAudio = new Audio(learnList[i]);
+    track(learnAudio, 'learn');
     learnAudio.onended = () => { learnTimer = setTimeout(() => playAyahAt(i + 1), 350); };
     learnAudio.onerror = () => stopLearn();
     learnAudio.play().catch(() => stopLearn());
@@ -408,7 +432,7 @@ export async function renderSurah(n) {
       toast('جارٍ تجهيز صوت الآيات…', 1500);
       try { learnList = await data.getAyahAudio(n); } catch (e) { toast('تعذر تحميل صوت الآيات — تحقق من الاتصال'); return; }
     }
-    learnBtn.classList.add('on');
+    setLearnUI(true);
     playAyahAt(0);
   });
 

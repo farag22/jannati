@@ -19,7 +19,10 @@ const state = {
 const listeners = new Map();
 const downloads = new Map(); // url -> {state, progress, received, total, size}
 
+import { track } from './audio.js';
+
 const audio = new Audio();
+track(audio, 'quran');
 audio.preload = 'metadata';
 audio.setAttribute('playsinline', '');
 audio.crossOrigin = 'anonymous';

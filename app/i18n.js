@@ -294,6 +294,8 @@ const DICT = {
   'تم إلغاء مؤقت النوم': 'Temporizador cancelado',
   'تم الإيقاف': 'Detenido',
   'إيقاف': 'Detener',
+  'إيقاف التعلّم': 'Detener el aprendizaje',
+  'وضع التعلّم': 'Modo aprendizaje',
   'إشارة': 'Marcador',
   'تمت الإشارة إلى الآية': 'Verso marcado',
   'تم إلغاء الإشارة': 'Marcador quitado',

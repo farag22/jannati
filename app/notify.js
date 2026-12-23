@@ -1,5 +1,6 @@
 import { store } from './store.js';
 import { prayerTimes, nextPrayer, formatInTz } from './prayer.js';
+import { track } from './audio.js';
 
 let timer = null;
 let audioEl = null;
@@ -37,7 +38,7 @@ export function playAdhan(url, opts = {}) {
   try {
     // صوت واحد في المرة: أي تشغيل جديد يوقف اللي شغال فورًا
     if (audioEl) { try { audioEl.pause(); audioEl.currentTime = 0; } catch (e) { /* ignore */ } }
-    if (!audioEl) { audioEl = new Audio(); window.__adhanAudio = audioEl; }
+    if (!audioEl) { audioEl = new Audio(); window.__adhanAudio = audioEl; track(audioEl, 'adhan'); }
     testing = !!opts.test;
     audioEl.src = url;
     audioEl.volume = 1;
