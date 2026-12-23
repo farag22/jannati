@@ -40,6 +40,7 @@ async function route() {
     else if (a === 'adhkar') { setActiveTab('adhkar'); if (b) views.renderAdhkarCat(b); else views.renderAdhkar(); }
     else if (a === 'downloads') { setActiveTab('home'); await views.renderDownloads(); }
     else if (a === 'settings') { setActiveTab('home'); await views.renderSettings(); }
+    else if (a === 'privacy') { setActiveTab('home'); views.renderPrivacy(); }
     else { setActiveTab('home'); await views.renderHome(); }
     scrollTop();
   } catch (e) {

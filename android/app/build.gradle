@@ -2,18 +2,33 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'app.jannati'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'app.jannati'
         minSdk 24
-        targetSdk 34
-        versionCode 7
-        versionName '1.6'
+        targetSdk 36
+        versionCode 10
+        versionName '1.8'
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv("KEYSTORE_PATH")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS") ?: "jannati"
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if (System.getenv("KEYSTORE_PATH")) signingConfig signingConfigs.release
+        }
     }
 
     compileOptions {

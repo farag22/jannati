@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars']});
+const p = await b.newPage();
+const errs=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.setViewport({width:412,height:915,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+await p.goto('http://127.0.0.1:4173/privacy.html',{waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,800));
+const web = await p.evaluate(()=>({h1:document.querySelector('h1')?.textContent.trim(), h3s:[...document.querySelectorAll('h3')].map(x=>x.textContent.trim()), len:document.body.innerText.length}));
+await p.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle2'});
+await p.evaluate(()=>localStorage.clear());
+await p.goto('http://127.0.0.1:4173/#/privacy',{waitUntil:'networkidle2'});
+await new Promise(r=>setTimeout(r,900));
+const inapp = await p.evaluate(()=>({h2:document.querySelector('h2')?.textContent.trim(), wipe:!!document.getElementById('wipeAll'), link:document.querySelector('a[href*="privacy"]')?.getAttribute('href'), len:document.getElementById('view').innerText.length}));
+await p.screenshot({path:'/workspace/jannati/build/shots/V18-privacy.png'});
+console.log(JSON.stringify({web, inapp, errs},null,1));
+await b.close();

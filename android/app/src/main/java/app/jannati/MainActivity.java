@@ -62,6 +62,23 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "JannatiNative");
+        web.setBackgroundColor(0xFF04110E);
+        // من أندرويد 15 الشاشة بقت edge-to-edge: نزقّ المحتوى بعيد عن شريط الحالة وأزرار النظام
+        web.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                top = bars.top;
+                bottom = bars.bottom;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(0, top, 0, bottom);
+            return insets;
+        });
         setContentView(web);
         web.loadUrl("https://appassets.androidplatform.net/index.html");
 

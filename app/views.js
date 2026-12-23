@@ -8,6 +8,7 @@ import { prayerTimes, upcomingPrayer, formatInTz } from './prayer.js';
 import { lang, setLang, cityLabel } from './i18n.js';
 import { syncNative } from './native.js';
 import { APP_VERSION } from './version.js';
+import { privacyHtml, wipeAllData, PRIVACY_URL, PRIVACY_UPDATED_AR } from './privacy.js';
 
 const view = () => document.getElementById('view');
 const mount = (html) => { const v = view(); v.innerHTML = html; return v; };
@@ -788,6 +789,15 @@ export async function renderSettings() {
       </div>
       <p class="note">نص القرآن الكريم لا يُعدَّل، ويُعرض كما ورد من مشروع التنزيل. التلاوات ملك أصحابها وتُبثّ من خوادم mp3quran.net المجانية.</p>
 
+      <div class="sec-head"><h2>الخصوصية</h2></div>
+      <div class="card pad">
+        <a class="row" href="#/privacy" style="margin:0">
+          <span class="row-num"><svg style="width:16px;height:16px"><use href="#i-settings"/></svg></span>
+          <span class="row-main"><strong>سياسة الخصوصية</strong><small>مفيش جمع بيانات — كل حاجة على جهازك</small></span>
+          <span class="row-side"><svg style="width:16px;height:16px;color:var(--muted-2)"><use href="#i-chevron"/></svg></span>
+        </a>
+      </div>
+
       <div class="sec-head"><h2>عن التطبيق</h2></div>
       <div class="card pad">
         <div class="stat-grid">
@@ -847,6 +857,23 @@ export async function renderSettings() {
 
 
 /* ---------------- search ---------------- */
+export function renderPrivacy() {
+  mount(`
+    <div class="page">
+      <div class="page-head"><div><h2>سياسة الخصوصية</h2><p>آخر تحديث: ${PRIVACY_UPDATED_AR}</p></div></div>
+      <div class="card pad legal">
+        ${privacyHtml()}
+      </div>
+      <div class="card pad" style="margin-top:14px">
+        <button class="btn ghost" id="wipeAll" style="width:100%;justify-content:center">امسح كل بياناتي من الجهاز</button>
+        <p class="note">بيمسح الإعدادات والمحفوظات وكل الملفات المؤقتة، وبعدها التطبيق يفتح من جديد.</p>
+        <p class="note">النسخة المنشورة على الويب: <a href="${PRIVACY_URL}" target="_blank" rel="noopener">${PRIVACY_URL}</a></p>
+      </div>
+    </div>`);
+  const btn = document.getElementById('wipeAll');
+  if (btn) btn.addEventListener('click', async () => { await wipeAllData(); });
+}
+
 export async function renderSearch(q = '') {
   mount(`
     <div class="page">

@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Android
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - 'index.html'
       - 'styles/**'
       - 'data/**'
+      - 'privacy.html'
       - '.github/workflows/apk.yml'
   workflow_dispatch:
 
@@ -29,29 +30,46 @@ jobs:
         run: |
           rm -rf android/app/src/main/assets/www
           mkdir -p android/app/src/main/assets
-          cp -r index.html app styles assets data manifest.webmanifest android/app/src/main/assets/
+          cp -r index.html privacy.html app styles assets data manifest.webmanifest android/app/src/main/assets/
           du -sh android/app/src/main/assets
+
+      - name: Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
       - uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.13'
 
-      - name: Build debug APK
-        run: gradle -p android assembleDebug --no-daemon --stacktrace
+      - name: Build AAB and debug APK
+        run: |
+          gradle -p android bundleRelease assembleDebug --no-daemon --stacktrace
 
-      - name: Show APK
-        run: ls -l android/app/build/outputs/apk/debug/
+      - name: Show sdk levels and signature
+        run: |
+          grep -rho 'targetSdkVersion="[0-9]*"' android/app/build/intermediates | sort -u
+          grep -rho 'minSdkVersion="[0-9]*"' android/app/build/intermediates | sort -u
+          ls -l android/app/build/outputs/bundle/release/ android/app/build/outputs/apk/debug/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jannati-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: jannati-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Publish APK as a release
+      - name: Publish build as a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: جنتي APK build ${{ github.run_number }}
+          name: جنتي build ${{ github.run_number }}
           body: |
-            نسخة أندرويد من تطبيق جنتي — الأذان وإشعارات المواقيت تعمل والتطبيق مقفول.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+            نسخة أندرويد من تطبيق جنتي.
+            app-release.aab للرفع على Google Play (بيتوقّع محليًا بمفتاح الرفع قبل الرفع)، وapp-debug.apk للتثبيت المباشر.
+          files: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/debug/app-debug.apk

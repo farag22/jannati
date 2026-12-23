@@ -8,7 +8,7 @@ await p.goto('http://127.0.0.1:4173/#/settings',{waitUntil:'networkidle2'});
 await new Promise(r=>setTimeout(r,1500));
 const notes = await p.evaluate(()=>[...document.querySelectorAll('.note')].map(n=>n.textContent.trim()).filter(t=>/الإصدار|جديد في/.test(t)));
 console.log('notes:', JSON.stringify(notes,null,1));
-await p.evaluate(()=>{const el=[...document.querySelectorAll('h2')].find(h=>h.textContent.includes('عن التطبيق')); el && el.scrollIntoView({block:'center'});});
+await p.evaluate(()=>window.scrollTo(0, document.body.scrollHeight));
 await new Promise(r=>setTimeout(r,600));
 await p.screenshot({path:'/workspace/jannati/build/shots/V17-settings-about.png'});
 await b.close();
