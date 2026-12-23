@@ -816,7 +816,7 @@ export async function renderSettings() {
           <div class="stat"><b>${fmtNum(hadithManifest.reduce((a, b) => a + b.chapters.length, 0))}</b><span>باب حديث</span></div>
         </div>
         <p class="note">الإصدار ${APP_VERSION} — يعمل بدون إنترنت بعد تحميل السور. نصوص القرآن والأحاديث والأذكار كلها محفوظة داخل التطبيق.</p>
-        <p class="note">جديد في 1.7: الأذان — كل صلاة تشغّل أذانها، والفجر بصيغته (الصلاة خير من النوم)، وإشعار الصلاة من غير نغمة زيادة.</p>
+        <p class="note">جديد في 1.8: قصص الأنبياء الخمسة والعشرون بمصادرها، وسياسة خصوصية داخل التطبيق، وتحضير للنشر على Google Play.</p>
       </div>
     </div>`);
 
