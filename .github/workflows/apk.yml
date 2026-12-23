@@ -35,8 +35,15 @@ jobs:
 
       - name: Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "SDK=$SDK"
+          ls "$SDK" || true
+          BIN="$(ls -d "$SDK"/cmdline-tools/*/bin 2>/dev/null | head -1)"
+          echo "cmdline-tools=$BIN"
+          export PATH="$BIN:$PATH"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
+          sdkmanager --list_installed | head -30 || true
 
       - uses: gradle/actions/setup-gradle@v3
         with:
@@ -44,13 +51,22 @@ jobs:
 
       - name: Build AAB and debug APK
         run: |
-          gradle -p android bundleRelease assembleDebug --no-daemon --stacktrace
+          set -o pipefail
+          gradle -p android bundleRelease assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
 
       - name: Show sdk levels and signature
         run: |
           grep -rho 'targetSdkVersion="[0-9]*"' android/app/build/intermediates | sort -u
           grep -rho 'minSdkVersion="[0-9]*"' android/app/build/intermediates | sort -u
           ls -l android/app/build/outputs/bundle/release/ android/app/build/outputs/apk/debug/
+
+      - name: Keep the build log if the build failed
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-log-${{ github.run_number }}
+          name: build log ${{ github.run_number }}
+          files: /tmp/build.log
 
       - uses: actions/upload-artifact@v4
         with:
